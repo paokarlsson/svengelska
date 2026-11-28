@@ -7,21 +7,26 @@
 import { Injectable, inject } from '@angular/core';
 import { QuestionNode, followUpRequestText, treeFromReply } from '../intro/follow-up';
 import { Profile } from '../intro/profile';
+import { Ai } from './ai';
 import { ApiKeyStore } from './api-key-store';
 import { ListWriteError } from './list-write-error';
 
 @Injectable({ providedIn: 'root' })
 export class FollowUpWriter {
   private readonly keys = inject(ApiKeyStore);
+  private readonly ai = inject(Ai);
 
   /** Frågan till Claude. Ett fält, så att ett test kan peka om det. */
-  ask: (apiKey: string, request: string) => Promise<unknown> = async (apiKey, request) => {
-    const { FOLLOW_UP_TASK, askClaude, connect } = await import('./claude-call');
-    return askClaude(connect(apiKey), request, FOLLOW_UP_TASK);
-  };
+  ask: (apiKey: string, request: string) => Promise<unknown> = (apiKey, request) =>
+    this.ai.ask(apiKey, request, 'followup');
 
   get available(): boolean {
     return this.keys.hasKey;
+  }
+
+  /** Frågan som den skickas, för loggen. */
+  request(profile: Profile, upcoming: readonly string[] = []): string {
+    return followUpRequestText(profile, upcoming);
   }
 
   /** Nästa träd, efter det profilen säger och det som redan står på tur. */
@@ -30,7 +35,7 @@ export class FollowUpWriter {
     if (key === null) {
       throw new ListWriteError('no-key');
     }
-    const reply = await this.ask(key, followUpRequestText(profile, upcoming));
+    const reply = await this.ask(key, this.request(profile, upcoming));
     const tree = treeFromReply(reply);
     if (tree === null) {
       throw new ListWriteError('unreadable');
