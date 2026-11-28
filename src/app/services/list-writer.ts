@@ -12,6 +12,7 @@ import { skillOf } from '../intro/skill';
 import { blockFromReply, listRequestText } from '../words/generated-list';
 import { DIRECTIONS, WordBlock } from '../words/word-catalog';
 import { describePractice } from '../words/practice-summary';
+import { BANK, Bank, pickList } from '../offline/offline-bank';
 import { TrainingEngine } from '../training/training-engine';
 import { CHANNELS, Channel } from './progress-store';
 import { WordLibrary } from '../words/word-library';
@@ -37,6 +38,40 @@ export class ListWriter {
    */
   ask: (apiKey: string, request: string) => Promise<unknown> = (apiKey, request) =>
     this.ai.ask(apiKey, request, 'list');
+
+  /** Banken med det Claude skrivit tidigare. Ett fält, så att ett test kan byta den. */
+  bank: Bank = BANK;
+
+  /** Varifrån den senaste listan kom: skriven nu, eller ur banken. */
+  lastSource: 'ai' | 'bank' = 'ai';
+
+  /** Om det går att få en lista utan nyckel: banken har något, och det finns att välja efter. */
+  get offline(): boolean {
+    return this.bank.lists.length > 0;
+  }
+
+  /**
+   * En lista ur banken, för den som inte har någon nyckel.
+   *
+   * Utan önskemål väljer banken efter profilen. Med ett önskemål tas bara en
+   * lista vars namn har något med det att göra — en lista om något annat än
+   * det som önskades vore värre än att säga att det inte går.
+   */
+  private fromBank(wish: string): WordBlock {
+    const picked = pickList(this.bank, this.profiles.profile, {
+      names: this.library.ownNames,
+      words: this.library.words,
+    }, wish);
+    if (picked === null) {
+      throw new ListWriteError('no-key');
+    }
+    const block = blockFromReply({ name: picked.name, words: picked.words }, this.library.takenIds);
+    if (block === null) {
+      throw new ListWriteError('no-key');
+    }
+    this.lastSource = 'bank';
+    return picked.level === null ? block : { ...block, level: picked.level };
+  }
 
   /** Frågan som den skickas, för loggen. */
   request(wish: string): string {
@@ -70,8 +105,9 @@ export class ListWriter {
   async write(wish: string): Promise<WordBlock> {
     const key = this.keys.key;
     if (key === null) {
-      throw new ListWriteError('no-key');
+      return this.fromBank(wish);
     }
+    this.lastSource = 'ai';
     const profile = this.profiles.profile;
     if (wish.trim().length === 0 && (profile === null || !saysSomething(profile))) {
       throw new ListWriteError('no-wish');

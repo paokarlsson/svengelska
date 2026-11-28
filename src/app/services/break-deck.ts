@@ -17,6 +17,7 @@ import { Response } from '../training/word-state';
 import { describeLearner } from '../words/generated-list';
 import { Ai } from './ai';
 import { ApiKeyStore } from './api-key-store';
+import { BANK, Bank, breaksFromBank } from '../offline/offline-bank';
 import { ProfileStore } from './profile-store';
 import { Tracker } from './tracker';
 
@@ -58,6 +59,9 @@ export class BreakDeck {
   private readonly profiles = inject(ProfileStore);
   private readonly tracker = inject(Tracker);
 
+  /** Banken med det Claude skrivit tidigare. Ett fält, så att ett test kan byta den. */
+  bank: Bank = BANK;
+
   /** Avbrott Claude skrivit som ännu inte visats. Lever sidan ut. */
   private written: Break[] = [];
   private fetching = false;
@@ -86,7 +90,11 @@ export class BreakDeck {
     this.written = this.written.filter((item) => !done.has(item.text));
     // Ett ja till ett frö med följdfråga går före det skrivna: det är det som
     // bygger vidare på just det svaret.
-    return followUpOf(asked) ?? this.written[0] ?? nextBreak(asked, profile.age, random);
+    return (
+      followUpOf(asked) ??
+      this.written[0] ??
+      nextBreak(asked, profile.age, random, breaksFromBank(this.bank, profile.age))
+    );
   }
 
   /** Glömmer det Claude skrivit. För den som börjar om: de skrevs för någon annan. */

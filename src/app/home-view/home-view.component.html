@@ -92,6 +92,18 @@
         </div>
         }
         } @else {
+        @if (offline) {
+        <!-- Utan nyckel: listor Claude skrivit tidigare, ur banken. -->
+        <div class="panel-actions">
+            <button type="button" class="ui-btn ui-btn--primary" (click)="surprise()">
+                Välj åt mig
+            </button>
+        </div>
+        <p class="field-note">
+            Utan nyckel väljer appen bland listor som Claude skrivit tidigare, efter din nivå
+            @if (hasProfile) { och det du svarat i startfrågorna }. Med en nyckel skrivs en ny åt dig.
+        </p>
+        }
         <label class="field-name" for="api-key">Anthropic-nyckel</label>
         <input
             #key

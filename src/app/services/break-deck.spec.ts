@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SEEDS } from '../intro/breaks';
 import { emptyProfile } from '../intro/profile';
+import { readBank } from '../offline/offline-bank';
 import { ApiKeyStore } from './api-key-store';
 import { BreakDeck, breakRequestText } from './break-deck';
 import { ProfileStore } from './profile-store';
@@ -68,6 +69,12 @@ describe('BreakDeck', () => {
     await settle();
 
     expect(deck.peek()?.text).toBe(withThen.then);
+  });
+
+  it('tar avbrott ur banken när fröna är slut', () => {
+    deck.bank = readBank({ breaks: [{ text: 'Jag har sett en val', opens: 'havet' }] });
+    profiles.save({ ...emptyProfile(), breaks: SEEDS.map((seed) => ({ text: seed.text, answer: 'no' as const })) });
+    expect(deck.peek()).toEqual({ text: 'Jag har sett en val', opens: 'havet' });
   });
 
   it('berättar för Claude vilka avbrott som redan frågats, även de med vet ej', () => {

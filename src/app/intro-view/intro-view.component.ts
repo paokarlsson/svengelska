@@ -26,6 +26,7 @@ import { Profile } from '../intro/profile';
 import { sayLevel } from '../intro/skill';
 import { FollowUpWriter } from '../services/follow-up-writer';
 import { IntroWriter } from '../services/intro-writer';
+import { BANK, introFromBank } from '../offline/offline-bank';
 import { ListWriteError } from '../services/list-write-error';
 import { ProfileStore } from '../services/profile-store';
 import { Tracker } from '../services/tracker';
@@ -205,7 +206,12 @@ export class IntroViewComponent implements OnInit, OnDestroy {
    * i efterhand se varför någon fick de kort hen fick.
    */
   private orderStatements(): void {
-    if (this.ordered || !this.run.wantsWriting || !this.introWriter.available) {
+    if (this.ordered || !this.run.wantsWriting) {
+      return;
+    }
+    if (!this.introWriter.available) {
+      this.ordered = true;
+      this.fromBank('no-key');
       return;
     }
     this.ordered = true;
@@ -227,12 +233,30 @@ export class IntroViewComponent implements OnInit, OnDestroy {
         }
       })
       .catch((error: unknown) => {
-        this.tracker.log('intro.failed', {
-          ms: Date.now() - began,
-          why: error instanceof ListWriteError ? error.reason : 'failed',
-        });
+        const why = error instanceof ListWriteError ? error.reason : 'failed';
+        this.tracker.log('intro.failed', { ms: Date.now() - began, why });
+        if (!this.gone) {
+          this.fromBank(why);
+        }
       })
       .finally(() => this.changes.markForCheck());
+  }
+
+  /**
+   * Påståendena ur banken — det Claude skrivit åt andra förut — när de inte
+   * går att skriva nu. Har banken inget blir rundan den fasta.
+   */
+  private fromBank(why: string): void {
+    const profile = this.run.profile();
+    const batch = introFromBank(BANK, profile.age, this.run.shownTexts);
+    this.tracker.log('intro.bank', {
+      why,
+      statements: batch?.statements.map((item) => `${item.text} → ${item.opens}`) ?? [],
+      traits: batch?.traits.map((item) => `${item.trait}: ${item.text}`) ?? [],
+    });
+    if (batch !== null) {
+      this.run.supply(batch);
+    }
   }
 
   onCompleted(): void {

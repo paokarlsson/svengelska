@@ -68,6 +68,13 @@ describe('buildExport', () => {
     ]);
     expect(data.lists[0].words[0].distractorsSv).toEqual(['räv']);
   });
+
+  // Så att listan går att skörda till banken med rätt nivå.
+  it('bär nivån en lista skrevs för, när den finns', () => {
+    const data = buildExport(sources({ blocks: [{ ...BLOCKS[1], level: 4 }, BLOCKS[0]] }));
+    expect(data.lists[0].level).toBe(4);
+    expect('level' in data.lists[1]).toBe(false);
+  });
 });
 
 describe('exportText', () => {

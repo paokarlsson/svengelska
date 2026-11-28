@@ -56,6 +56,8 @@ varvet är slut.
 | `src/app/intro/intro-writing.ts`, `services/intro-writer.ts` | Startrundans påståenden skrivna av Claude, när det finns en nyckel |
 | `src/app/words/practice-summary.ts` | Hur övningen gått — svåra ord, ord som sitter, tidsåtgång — som Claude får läsa det |
 | `src/app/services/ai.ts` | Varje anrop till Claude, och loggen av det |
+| `src/app/offline/` | Banken med det Claude skrivit tidigare, och hur appen väljer ur den utan nyckel |
+| `scripts/harvest-ai.mjs` | Skördar listor, påståenden och avbrott ur exporterade filer till banken |
 | `src/app/intro-view/` | Startrundan på skärmen — appens vanliga kort, med frågor i stället för glosor |
 | `src/app/words/word-selector.ts` | Den gamla vägen: viktat urval ord för ord. Gömd, inte raderad |
 | `src/app/words/distractors.ts` | Felsvaren, och varifrån de kommer — åt båda hållen |
@@ -141,6 +143,39 @@ utgiftsgräns i Anthropics konsol.
 Regeln om felsvaren ovan gäller de skrivna listorna hårdare än de handskrivna:
 ett felsvar som står som glosa i samma lista tas bort av koden, vad modellen än
 svarade.
+
+### Banken: det Claude skrivit, för den som saknar nyckel
+
+Allt Claude skriver hamnar i loggen och i dataexporten: listor med felsvar och
+den nivå de skrevs för, startrundans påståenden, avbrotten. Det är text som är
+betald och prövad på en riktig elev, och den skördas till en bank som följer med
+bygget:
+
+    npm run harvest -- svengelska-2026-11-28-12-00.json logg.json …
+    npm run harvest -- --dry fil.json      # visa vad som skulle läggas till
+
+Skriptet (`scripts/harvest-ai.mjs`) tar alla tre exporterna — filen från «Spara
+fil», «Kopiera data» och «Kopiera logg» — och lägger det som är nytt i
+`src/app/offline/ai-bank.json`. Frågor släpps, liksom avbrott utan område och
+fröna som redan följer med. Finns en lista redan ersätts den bara av en bättre
+version: med felsvar, eller med nivå. Banken är vanlig JSON och går att redigera
+för hand; det skördade är text från en modell, och diffen bör läsas innan den
+checkas in.
+
+Utan nyckel väljer appen sedan ur banken (`offline/offline-bank.ts`):
+
+- **En lista** på elevens nivå, helst om något hen tycker om eller svarat sant
+  på, som hen inte redan har. «Välj åt mig» finns då även utan nyckel, och
+  listan efter startrundan väljs på samma sätt. Ett önskemål ger bara en lista
+  vars namn har med det att göra.
+- **Startrundans påståenden** för åldern, i stället för de fasta — också när
+  Claude inte svarar.
+- **Avbrott** utöver fröna.
+
+Med en nyckel skriver Claude, alltid: det som skrivs för just den här eleven är
+bättre än det som skrevs för någon annan. Loggen säger varifrån en lista kom
+(`list.got` bär `source`: `ai` eller `bank`), och `intro.bank` vad startrundan
+fick ur banken.
 
 ### Startrundan
 
@@ -458,6 +493,7 @@ Bygget kräver Node 22.22.3 eller senare (24 LTS är vad CI och
     npm test     # Vitest i jsdom
     npm run build
     npm run words  # bygger om ordlistorna ur data/glosor.csv
+    npm run harvest -- fil.json  # skördar det Claude skrivit till banken
 
 För maskiner utan node kör `docker compose up` dev-servern i en container och
 exponerar den på [http://localhost:4200](http://localhost:4200).

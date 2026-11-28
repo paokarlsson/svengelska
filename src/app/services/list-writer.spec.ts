@@ -5,6 +5,7 @@ import { ListWriteError } from './list-write-error';
 import { ListWriter } from './list-writer';
 import { ProfileStore } from './profile-store';
 import { emptyProfile } from '../intro/profile';
+import { readBank } from '../offline/offline-bank';
 import { WordLibrary } from '../words/word-library';
 import { TrainingEngine } from '../training/training-engine';
 
@@ -42,6 +43,32 @@ describe('ListWriter', () => {
 
     await expect(writer.write('rymden')).rejects.toMatchObject({ reason: 'no-key' });
     expect(sent).toHaveLength(0);
+  });
+
+  describe('utan nyckel, ur banken', () => {
+    beforeEach(() => {
+      writer.bank = readBank({
+        lists: [
+          { name: 'Deckare och brott', level: 4, words: [{ en: 'clue', sv: 'ledtråd', distractorsSv: ['bevis'] }] },
+          { name: 'Hus och hem', level: 1, words: [{ en: 'roof', sv: 'tak' }] },
+        ],
+      });
+    });
+
+    it('väljer en lista på nivån, med nivån och utan att fråga någon', async () => {
+      TestBed.inject(ProfileStore).save({ ...emptyProfile(), age: 'adult', level: 4 });
+      const block = await writer.write('');
+      expect(block.name).toBe('Deckare och brott');
+      expect(block.level).toBe(4);
+      expect(writer.lastSource).toBe('bank');
+      expect(writer.offline).toBe(true);
+      expect(sent).toHaveLength(0);
+    });
+
+    it('tar en lista som har med önskemålet att göra, och säger ifrån annars', async () => {
+      expect((await writer.write('hemma')).name).toBe('Hus och hem');
+      await expect(writer.write('rymden')).rejects.toMatchObject({ reason: 'no-key' });
+    });
   });
 
   it('gör en lista av svaret, utan felsvar som står i listan', async () => {
