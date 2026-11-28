@@ -137,17 +137,19 @@ export function nextBreak(
   asked: readonly Note[],
   age: AgeBand | null,
   random: () => number = Math.random,
+  /** Fler att välja bland: avbrott ur banken, se `offline/offline-bank.ts`. */
+  more: readonly Break[] = [],
 ): Break | null {
   const then = followUpOf(asked);
   if (then !== null) {
     return then;
   }
   const done = new Set(asked.map((note) => note.text));
-  const open = SEEDS.filter(
-    (seed) =>
-      !done.has(seed.text) && (age === null || seed.ages === undefined || seed.ages.includes(age)),
-  );
-  return open.length === 0 ? null : asBreak(open[Math.floor(random() * open.length)]);
+  const open = [
+    ...SEEDS.filter((seed) => age === null || seed.ages === undefined || seed.ages.includes(age)).map(asBreak),
+    ...more,
+  ].filter((item) => !done.has(item.text));
+  return open.length === 0 ? null : open[Math.floor(random() * open.length)];
 }
 
 /** Följdfrågan till det senaste avbrottet, om det var ett ja till ett frö som har en. */

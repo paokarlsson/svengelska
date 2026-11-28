@@ -199,7 +199,8 @@ export class HomeViewComponent implements OnInit, OnDestroy {
     this.deal();
     // Startrundan är klar och nyckeln finns: då är det startrundans svar som
     // väljer de första orden, utan att någon behöver trycka på något.
-    if (this.offerList && this.hasKey && this.hasProfile) {
+    // Utan nyckel väljer banken i stället, om den har något.
+    if (this.offerList && this.hasProfile && (this.hasKey || this.offline)) {
       void this.surprise();
     }
   }
@@ -449,6 +450,11 @@ export class HomeViewComponent implements OnInit, OnDestroy {
     this.keys.clear();
   }
 
+  /** Om det går att få en lista utan nyckel, ur banken. */
+  get offline(): boolean {
+    return this.writer.offline;
+  }
+
   /** Om startrundan är gjord. Då kan appen välja tema själv. */
   get hasProfile(): boolean {
     return this.profiles.hasProfile;
@@ -518,6 +524,9 @@ export class HomeViewComponent implements OnInit, OnDestroy {
       const block = await this.writer.write(wish);
       this.tracker.log('list.got', {
         ms: Date.now() - began,
+        // `ai` om Claude skrev den nu, `bank` om den togs ur det Claude skrivit förut.
+        source: this.writer.lastSource,
+        level: block.level ?? null,
         name: block.name,
         words: block.words.map((pair) => `${pair.en}=${pair.sv}`),
       });

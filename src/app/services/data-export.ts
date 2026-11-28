@@ -35,6 +35,8 @@ interface ExportedList {
   name: string;
   /** Om appen skrev listan, till skillnad från dem som kom med bygget. */
   own: boolean;
+  /** Nivån listan skrevs för, om appen skrev den. Behövs för att skörda den till banken. */
+  level?: number;
   words: WordBlock['words'];
 }
 
@@ -91,6 +93,7 @@ export function buildExport(sources: ExportSources): DataExport {
       id: block.id,
       name: block.name,
       own: isOwn(block.id),
+      ...(block.level === undefined ? {} : { level: block.level }),
       words: block.words,
     })),
     words,
