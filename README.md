@@ -56,6 +56,7 @@ varvet är slut.
 | `src/app/intro/intro-writing.ts`, `services/intro-writer.ts` | Startrundans påståenden skrivna av Claude, när det finns en nyckel |
 | `src/app/words/practice-summary.ts` | Hur övningen gått — svåra ord, ord som sitter, tidsåtgång — som Claude får läsa det |
 | `src/app/services/ai.ts` | Varje anrop till Claude, och loggen av det |
+| `src/app/services/ai-cost.ts` | Vad Claude kostat: priserna, räkningen per anrop och räknaren under Inställningar |
 | `src/app/offline/` | Banken med det Claude skrivit tidigare, och hur appen väljer ur den utan nyckel |
 | `scripts/harvest-ai.mjs` | Skördar listor, påståenden och avbrott ur exporterade filer till banken |
 | `src/app/intro-view/` | Startrundan på skärmen — appens vanliga kort, med frågor i stället för glosor |
@@ -176,6 +177,21 @@ Med en nyckel skriver Claude, alltid: det som skrivs för just den här eleven �
 bättre än det som skrevs för någon annan. Loggen säger varifrån en lista kom
 (`list.got` bär `source`: `ai` eller `bank`), och `intro.bank` vad startrundan
 fick ur banken.
+
+### Vad Claude kostar
+
+Under Inställningar står vad Claude kostat med nyckeln, i dollar: totalt, antal
+anrop och tokens, och per uppdrag — listor, startfrågor, följdfrågor, avbrott —
+med snittet per anrop. Varje svar från Anthropic säger hur många tokens det
+kostade (tänkandet räknas som ut-tokens), och `services/ai-cost.ts` räknar det
+gånger listpriset: 4 $ per miljon tokens in och 20 $ ut för Claude Opus 5.5.
+Även ett svar som inte gick att använda räknas, för det kostade lika mycket.
+
+Det är en uppskattning och säger det: priserna står i en tabell som får rättas
+när de ändras, ett svar från en modell utan känt pris räknas på Opus 5.5:s, och
+det som gäller är fakturan i Anthropics konsol. Räknaren ligger under en egen
+nyckel, `svengelska-ai-cost`; «Börja om» rör den inte, men den går att nollställa
+för sig. Varje `ai.got` i loggen bär också anropets kostnad (`usd`).
 
 ### Startrundan
 
