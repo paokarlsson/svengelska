@@ -56,6 +56,7 @@ varvet är slut.
 | `src/app/intro/intro-writing.ts`, `services/intro-writer.ts` | Startrundans påståenden skrivna av Claude, när det finns en nyckel |
 | `src/app/words/practice-summary.ts` | Hur övningen gått — svåra ord, ord som sitter, tidsåtgång — som Claude får läsa det |
 | `src/app/services/ai.ts` | Varje anrop till Claude, och loggen av det |
+| `src/app/services/shared-key.ts` | Nyckeln i en delad länk: läses före start och tas bort ur adressen |
 | `src/app/services/ai-cost.ts` | Vad Claude kostat: priserna, räkningen per anrop och räknaren under Inställningar |
 | `src/app/offline/` | Banken med det Claude skrivit tidigare, och hur appen väljer ur den utan nyckel |
 | `scripts/harvest-ai.mjs` | Skördar listor, påståenden och avbrott ur exporterade filer till banken |
@@ -177,6 +178,25 @@ Med en nyckel skriver Claude, alltid: det som skrivs för just den här eleven �
 bättre än det som skrevs för någon annan. Loggen säger varifrån en lista kom
 (`list.got` bär `source`: `ai` eller `bank`), och `intro.bank` vad startrundan
 fick ur banken.
+
+### Dela appen med en nyckel i länken
+
+    https://<användare>.github.io/svengelska/#key=sk-ant-…
+    https://<användare>.github.io/svengelska/?key=sk-ant-…
+
+Den som öppnar länken får nyckeln sparad som om hen klistrat in den själv, och
+en nyckel som redan låg där ersätts. Det är till för att dela appen utan att
+mottagaren behöver skaffa en egen nyckel, och det är en medveten risk: den som
+har länken kan använda nyckeln. Skicka därför en kortlivad nyckel med egen
+utgiftsgräns.
+
+Det som går att göra för att minska risken görs (`services/shared-key.ts`):
+nyckeln läses i `main.ts` innan appen startar och tas bort ur adressen innan
+något annat händer, så att den inte blir kvar i adressfältet, historiken, ett
+bokmärke eller en skärmdump. Sidan skickar ingen `Referer` alls. Loggen ser att
+en nyckel kom med länken, aldrig vilken. `#key=` är bättre än `?key=`: det som
+står efter `#` skickas aldrig till servern och hamnar inte i GitHub Pages
+loggar.
 
 ### Vad Claude kostar
 
