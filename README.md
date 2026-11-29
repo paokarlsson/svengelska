@@ -78,6 +78,8 @@ varvet är slut.
 | `src/app/session-view/` | Varvets ram: mätare och avslutning |
 | `src/app/home-view/`, `src/app/map-view/` | Välj vecka och antal nya ord; se vad varje ord kan, åt båda hållen |
 | `src/styles/` | Delad stilmall: `_tokens.scss`, `_base.scss`, `_ui.scss` |
+| `src/icons/`, `src/favicon.ico` | Ikonen — ett gult kort med ett likhetstecken framför ett mintgrönt — som SVG och PNG |
+| `src/manifest.webmanifest`, `src/sw.js` | Det som gör appen installerbar, och service workern som låter den starta utan nät |
 | `docs/nerskalad.md` | Den nerskalade grenen: vad som göms, vad som tillkommer, var planen fick ge sig |
 | `docs/plan.md` | Appen som helhet: vad som är avgjort, vad som är öppet, vilka konstanter som är gissningar |
 
@@ -513,3 +515,13 @@ jobbet från det första försöket ligger kvar i Actions-vyn även efteråt.
 En pull request kör bara `build` (tester och bygge). Artefakten laddas upp och
 `deploy` körs enbart från `main`, så en PR kan aldrig ta plats i Pages
 deploy-kö.
+
+### Som app på hemskärmen
+
+Appen går att installera från webbläsaren (*Lägg till på hemskärmen*).
+`src/manifest.webmanifest` ger namn och ikoner, och `src/sw.js` är en
+handskriven service worker som `main.ts` registrerar i produktionsbygget:
+nätverk först och cache som reserv, så att appen alltid är färsk med nät och
+ändå startar utan. Anropen till Claude går till en annan origin och rörs
+aldrig. Allt i manifestet och workern är relativt, och därför fungerar samma
+bygge under `/svengelska/`. Höj cachenamnet i `sw.js` om förcachelistan ändras.
