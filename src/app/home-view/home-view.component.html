@@ -211,6 +211,11 @@
                     Ta bort nyckeln
                 </button>
             </div>
+            <p class="field-note">
+                Dela appen med en nyckel: skicka adressen med <code>#key=</code> och nyckeln sist.
+                Den sparas hos mottagaren och tas bort ur adressen direkt. Använd en kortlivad
+                nyckel med egen utgiftsgräns — den som har länken kan använda nyckeln.
+            </p>
             } @else {
             <input
                 #settingsKey
@@ -233,6 +238,44 @@
                 Behövs för att appen ska kunna skriva nya listor med Claude. Den sparas bara i den
                 här webbläsaren och skickas bara till Anthropic.
             </p>
+            }
+
+            <!-- Vad Claude kostat med den här nyckeln. Står också utan nyckel: den
+                 som tagit bort sin nyckel kan vilja veta vad den kostade. -->
+            <div class="field">
+                <span class="field-name">Kostnad för Claude</span>
+                <span class="field-value">{{dollars(costs.usd)}}</span>
+            </div>
+            @if (costs.calls > 0) {
+            <p class="field-note">
+                {{costs.calls}} anrop sedan {{sinceText}} — {{thousands(costs.input)}} tokens in,
+                {{thousands(costs.output)}} ut.
+            </p>
+            <dl class="costs">
+                @for (row of costRows; track row.name) {
+                <div>
+                    <dt>{{row.name}}</dt>
+                    <dd>{{row.calls}} st · {{dollars(row.usd)}}
+                        @if (row.calls > 1) { <span class="costs-each">({{dollars(row.usd / row.calls)}} st)</span> }
+                    </dd>
+                </div>
+                }
+            </dl>
+            }
+            <p class="field-note">
+                Uppskattat ur hur många tokens varje svar kostade, gånger Anthropics listpris
+                ({{priceText}}). Det som gäller är fakturan i Anthropics konsol.
+                @if (costs.guessed > 0) {
+                {{costs.guessed}} svar kom från en modell utan känt pris och räknades på
+                standardmodellens.
+                }
+            </p>
+            @if (costs.calls > 0) {
+            <div class="panel-actions">
+                <button type="button" class="ui-btn ui-btn--quiet" (click)="resetCosts()">
+                    Nollställ räknaren
+                </button>
+            </div>
             }
 
             <div class="field">

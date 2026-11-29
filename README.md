@@ -56,6 +56,8 @@ varvet är slut.
 | `src/app/intro/intro-writing.ts`, `services/intro-writer.ts` | Startrundans påståenden skrivna av Claude, när det finns en nyckel |
 | `src/app/words/practice-summary.ts` | Hur övningen gått — svåra ord, ord som sitter, tidsåtgång — som Claude får läsa det |
 | `src/app/services/ai.ts` | Varje anrop till Claude, och loggen av det |
+| `src/app/services/shared-key.ts` | Nyckeln i en delad länk, i klartext eller base64: läses före start och tas bort ur adressen |
+| `src/app/services/ai-cost.ts` | Vad Claude kostat: priserna, räkningen per anrop och räknaren under Inställningar |
 | `src/app/offline/` | Banken med det Claude skrivit tidigare, och hur appen väljer ur den utan nyckel |
 | `scripts/harvest-ai.mjs` | Skördar listor, påståenden och avbrott ur exporterade filer till banken |
 | `src/app/intro-view/` | Startrundan på skärmen — appens vanliga kort, med frågor i stället för glosor |
@@ -178,6 +180,49 @@ Med en nyckel skriver Claude, alltid: det som skrivs för just den här eleven �
 bättre än det som skrevs för någon annan. Loggen säger varifrån en lista kom
 (`list.got` bär `source`: `ai` eller `bank`), och `intro.bank` vad startrundan
 fick ur banken.
+
+### Dela appen med en nyckel i länken
+
+    https://<användare>.github.io/svengelska/#key=sk-ant-…
+    https://<användare>.github.io/svengelska/?key=sk-ant-…
+
+Nyckeln kan också skickas base64-kodad, så att den inte syns som en nyckel i
+ett meddelande eller en skärmdump:
+
+    https://<användare>.github.io/svengelska/#key=c2stYW50LWFwaTAz…
+
+Koda den med `printf %s 'sk-ant-…' | base64 | tr -d '\n'`. Både vanlig base64
+och base64url går bra, med eller utan `=` på slutet. Det är ingen kryptering —
+vem som helst kan avkoda den — så allt nedan om risken gäller lika mycket.
+
+Den som öppnar länken får nyckeln sparad som om hen klistrat in den själv, och
+en nyckel som redan låg där ersätts. Det är till för att dela appen utan att
+mottagaren behöver skaffa en egen nyckel, och det är en medveten risk: den som
+har länken kan använda nyckeln. Skicka därför en kortlivad nyckel med egen
+utgiftsgräns.
+
+Det som går att göra för att minska risken görs (`services/shared-key.ts`):
+nyckeln läses i `main.ts` innan appen startar och tas bort ur adressen innan
+något annat händer, så att den inte blir kvar i adressfältet, historiken, ett
+bokmärke eller en skärmdump. Sidan skickar ingen `Referer` alls. Loggen ser att
+en nyckel kom med länken, aldrig vilken. `#key=` är bättre än `?key=`: det som
+står efter `#` skickas aldrig till servern och hamnar inte i GitHub Pages
+loggar.
+
+### Vad Claude kostar
+
+Under Inställningar står vad Claude kostat med nyckeln, i dollar: totalt, antal
+anrop och tokens, och per uppdrag — listor, startfrågor, följdfrågor, avbrott —
+med snittet per anrop. Varje svar från Anthropic säger hur många tokens det
+kostade (tänkandet räknas som ut-tokens), och `services/ai-cost.ts` räknar det
+gånger listpriset: 4 $ per miljon tokens in och 20 $ ut för Claude Opus 5.5.
+Även ett svar som inte gick att använda räknas, för det kostade lika mycket.
+
+Det är en uppskattning och säger det: priserna står i en tabell som får rättas
+när de ändras, ett svar från en modell utan känt pris räknas på Opus 5.5:s, och
+det som gäller är fakturan i Anthropics konsol. Räknaren ligger under en egen
+nyckel, `svengelska-ai-cost`; «Börja om» rör den inte, men den går att nollställa
+för sig. Varje `ai.got` i loggen bär också anropets kostnad (`usd`).
 
 ### Startrundan
 
@@ -524,4 +569,6 @@ handskriven service worker som `main.ts` registrerar i produktionsbygget:
 nätverk först och cache som reserv, så att appen alltid är färsk med nät och
 ändå startar utan. Anropen till Claude går till en annan origin och rörs
 aldrig. Allt i manifestet och workern är relativt, och därför fungerar samma
-bygge under `/svengelska/`. Höj cachenamnet i `sw.js` om förcachelistan ändras.
+bygge under `/svengelska/`. Höj cachenamnet i `sw.js` om förcachelistan ändras. Sidladdningar
+sparas alltid under startsidans adress, så en nyckel i länken (`?key=`) hamnar
+aldrig i cachen.
