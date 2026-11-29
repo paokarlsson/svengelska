@@ -1,6 +1,7 @@
 /**
  * En nyckel som kommer med länken: `…/svengelska/?key=sk-ant-…` eller
- * `…/svengelska/#key=sk-ant-…`.
+ * `…/svengelska/#key=sk-ant-…`, eller samma nyckel
+ * base64-kodad.
  *
  * Till för att dela appen med någon utan att hen ska behöva skaffa en egen
  * nyckel. Det är en risk, och den är medveten: den som delar skickar en
@@ -14,6 +15,12 @@
  * - **`#key=` är att föredra framför `?key=`.** Det som står efter `#` skickas
  *   aldrig till servern, så nyckeln hamnar inte i GitHub Pages loggar. Båda
  *   fungerar, för den som delar skriver det som faller sig naturligt.
+ * - **Nyckeln kan skickas base64-kodad**: `#key=c2stYW50LW…`. Det är ingen
+ *   kryptering — vem som helst kan avkoda den — men nyckeln syns inte som en
+ *   nyckel i ett meddelande eller en skärmdump, och fångas inte av verktyg som
+ *   letar efter `sk-ant-` i text. Både vanlig base64 och base64url går bra,
+ *   med eller utan `=` på slutet. Står det `sk-` i klartext används den som
+ *   den är.
  * - **Nyckeln loggas aldrig**, bara att en kom med länken.
  *
  * Nyckeln sparas sedan som en inklistrad nyckel, och ersätter en som redan
@@ -43,6 +50,29 @@ export function takeSharedKey(href: string): { key: string | null; cleaned: stri
   const rest = hash.toString();
   url.hash = rest.length > 0 ? `#${rest}` : '';
 
-  const key = (fromHash ?? fromQuery)?.trim() || null;
-  return { key, cleaned: url.toString() };
+  const raw = (fromHash ?? fromQuery)?.trim() || null;
+  return { key: raw === null ? null : decodeKey(raw), cleaned: url.toString() };
+}
+
+/**
+ * En nyckel i klartext lämnas som den är; annars prövas den som base64. Blir
+ * avkodningen inte en nyckel lämnas värdet orört, så att `cleanKey` får säga
+ * nej till det som det skulle gjort ändå.
+ */
+export function decodeKey(value: string): string {
+  if (value.startsWith('sk-')) return value;
+  // `+` i en adress läses som mellanslag; base64url använder `-` och `_`.
+  const b64 = value.replace(/ /g, '+').replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '');
+  if (!/^[A-Za-z0-9+/]+$/.test(b64)) return value;
+  try {
+    const decoded = atob(b64.padEnd(Math.ceil(b64.length / 4) * 4, '=')).trim();
+    return decoded.startsWith('sk-') ? decoded : value;
+  } catch {
+    return value;
+  }
+}
+
+/** Nyckeln kodad för en länk: base64url utan `=`, så att inget behöver escapas. */
+export function encodeKey(key: string): string {
+  return btoa(key.trim()).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }

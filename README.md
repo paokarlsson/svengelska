@@ -56,7 +56,7 @@ varvet är slut.
 | `src/app/intro/intro-writing.ts`, `services/intro-writer.ts` | Startrundans påståenden skrivna av Claude, när det finns en nyckel |
 | `src/app/words/practice-summary.ts` | Hur övningen gått — svåra ord, ord som sitter, tidsåtgång — som Claude får läsa det |
 | `src/app/services/ai.ts` | Varje anrop till Claude, och loggen av det |
-| `src/app/services/shared-key.ts` | Nyckeln i en delad länk: läses före start och tas bort ur adressen |
+| `src/app/services/shared-key.ts` | Nyckeln i en delad länk, i klartext eller base64: läses före start och tas bort ur adressen |
 | `src/app/services/ai-cost.ts` | Vad Claude kostat: priserna, räkningen per anrop och räknaren under Inställningar |
 | `src/app/offline/` | Banken med det Claude skrivit tidigare, och hur appen väljer ur den utan nyckel |
 | `scripts/harvest-ai.mjs` | Skördar listor, påståenden och avbrott ur exporterade filer till banken |
@@ -183,6 +183,15 @@ fick ur banken.
 
     https://<användare>.github.io/svengelska/#key=sk-ant-…
     https://<användare>.github.io/svengelska/?key=sk-ant-…
+
+Nyckeln kan också skickas base64-kodad, så att den inte syns som en nyckel i
+ett meddelande eller en skärmdump:
+
+    https://<användare>.github.io/svengelska/#key=c2stYW50LWFwaTAz…
+
+Koda den med `printf %s 'sk-ant-…' | base64 | tr -d '\n'`. Både vanlig base64
+och base64url går bra, med eller utan `=` på slutet. Det är ingen kryptering —
+vem som helst kan avkoda den — så allt nedan om risken gäller lika mycket.
 
 Den som öppnar länken får nyckeln sparad som om hen klistrat in den själv, och
 en nyckel som redan låg där ersätts. Det är till för att dela appen utan att
