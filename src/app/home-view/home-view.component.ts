@@ -45,6 +45,8 @@ import { ListWriteError, WriteFailure } from '../services/list-write-error';
 import { ListWriter } from '../services/list-writer';
 import { ProfileStore } from '../services/profile-store';
 import { BreakDeck } from '../services/break-deck';
+import { CostLedger, DEFAULT_MODEL, Ledger, PRICES, emptyTally } from '../services/ai-cost';
+import type { TaskName } from '../services/claude-call';
 import { Break } from '../intro/breaks';
 import { LogStats, Tracker } from '../services/tracker';
 import { MAX_NEW_PER_DAY } from '../services/progress-store';
@@ -119,6 +121,7 @@ export class HomeViewComponent implements OnInit, OnDestroy {
   private readonly tracker = inject(Tracker);
   private readonly changes = inject(ChangeDetectorRef);
   private readonly breaks = inject(BreakDeck);
+  private readonly ledger = inject(CostLedger);
 
   askingReset = false;
   /** Om inställningspanelen är öppen. */
@@ -372,7 +375,43 @@ export class HomeViewComponent implements OnInit, OnDestroy {
     this.settingsOpen = !this.settingsOpen;
     if (this.settingsOpen) {
       this.logStats = this.tracker.stats();
+      this.costs = this.ledger.ledger;
     }
+  }
+
+  /** Vad Claude kostat, som det var när inställningarna öppnades. */
+  costs: Ledger = this.ledger.ledger;
+
+  /** Kostnaden per uppdrag, i den ordning de brukar kosta mest. Bara de som använts. */
+  get costRows(): { name: string; calls: number; usd: number }[] {
+    return COST_ROWS.map(([task, name]) => ({ name, ...(this.costs.tasks[task] ?? emptyTally()) })).filter(
+      (row) => row.calls > 0,
+    );
+  }
+
+  get sinceText(): string {
+    return new Date(this.costs.since).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' });
+  }
+
+  readonly priceText = `${PRICES[DEFAULT_MODEL].input} $ per miljon tokens in och ${PRICES[DEFAULT_MODEL].output} $ ut för Claude Opus 5.5`;
+
+  /**
+   * Dollar som de skrivs här: två decimaler, men tre under tio cent — en lista
+   * kostar några cent, och «0,00 $» säger ingenting.
+   */
+  dollars(usd: number): string {
+    const decimals = usd > 0 && usd < 0.1 ? 3 : 2;
+    return `${usd.toLocaleString('sv-SE', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} $`;
+  }
+
+  thousands(count: number): string {
+    return count.toLocaleString('sv-SE');
+  }
+
+  resetCosts(): void {
+    this.ledger.reset();
+    this.costs = this.ledger.ledger;
+    this.tracker.log('setting', { costs: 'reset' });
   }
 
   /** Om loggen är på. Se `tracker.ts` för vad den sparar och inte sparar. */
@@ -624,6 +663,14 @@ export class HomeViewComponent implements OnInit, OnDestroy {
     this.changes.markForCheck();
   }
 }
+
+/** Uppdragen som de heter under Inställningar. */
+const COST_ROWS: readonly [TaskName, string][] = [
+  ['list', 'Listor'],
+  ['intro', 'Startfrågor'],
+  ['followup', 'Följdfrågor'],
+  ['break', 'Avbrott'],
+];
 
 function failureText(error: unknown): string {
   if (!(error instanceof ListWriteError)) {
