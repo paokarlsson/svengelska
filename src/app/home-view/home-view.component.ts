@@ -45,6 +45,7 @@ import { ListWriteError, WriteFailure } from '../services/list-write-error';
 import { ListWriter } from '../services/list-writer';
 import { ProfileStore } from '../services/profile-store';
 import { BreakDeck } from '../services/break-deck';
+import { HookStore } from '../services/hook-store';
 import { CostLedger, DEFAULT_MODEL, Ledger, PRICES, emptyTally } from '../services/ai-cost';
 import type { TaskName } from '../services/claude-call';
 import { Break } from '../intro/breaks';
@@ -121,6 +122,7 @@ export class HomeViewComponent implements OnInit, OnDestroy {
   private readonly tracker = inject(Tracker);
   private readonly changes = inject(ChangeDetectorRef);
   private readonly breaks = inject(BreakDeck);
+  private readonly hooks = inject(HookStore);
   private readonly ledger = inject(CostLedger);
 
   askingReset = false;
@@ -656,6 +658,7 @@ export class HomeViewComponent implements OnInit, OnDestroy {
     this.profiles.clear();
     this.library.clearOwn();
     this.breaks.forget();
+    this.hooks.clear();
     this.pickedId = null;
     this.askingReset = false;
     this.restarted.emit();
@@ -670,6 +673,7 @@ const COST_ROWS: readonly [TaskName, string][] = [
   ['intro', 'Startfrågor'],
   ['followup', 'Följdfrågor'],
   ['break', 'Avbrott'],
+  ['hook', 'Minnesknep'],
 ];
 
 function failureText(error: unknown): string {

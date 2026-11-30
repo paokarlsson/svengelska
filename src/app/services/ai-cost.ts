@@ -98,7 +98,7 @@ export interface Tally {
 export interface Ledger extends Tally {
   /** Sedan när räknaren räknat, i millisekunder. */
   since: number;
-  /** Per uppdrag: listor, startrundan, följdfrågor, avbrott. */
+  /** Per uppdrag: listor, startrundan, följdfrågor, avbrott, minnesknep. */
   tasks: Partial<Record<TaskName, Tally>>;
   /** Anrop vars modell inte fanns i pristabellen, och därför räknades på standardpriset. */
   guessed: number;
@@ -143,7 +143,7 @@ export function readLedger(value: unknown): Ledger | null {
   const ledger: Ledger = { ...readTally(raw), since, tasks: {}, guessed: whole(raw['guessed']) };
   const tasks = raw['tasks'];
   if (typeof tasks === 'object' && tasks !== null) {
-    for (const name of ['list', 'followup', 'intro', 'break'] as const) {
+    for (const name of ['list', 'followup', 'intro', 'break', 'hook'] as const) {
       const tally = (tasks as Record<string, unknown>)[name];
       if (typeof tally === 'object' && tally !== null) {
         ledger.tasks[name] = readTally(tally as Record<string, unknown>);
