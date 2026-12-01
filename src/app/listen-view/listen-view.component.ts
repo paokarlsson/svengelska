@@ -1,16 +1,18 @@
 /**
- * En ljudlista: ett engelskt ord hörs, och en stund senare syns det svenska.
+ * En ljudlista: ett engelskt ord hörs, ett svenskt syns, och den som lyssnar
+ * avgör om det svenska stämmer — sant, falskt eller vet ej, med samma tre svep
+ * som ett varv.
+ *
+ * Hälften av korten är sanna, som i varvet. Felsvaren tas på samma sätt:
+ * glosans egna i första hand, annars ljudlistans andra ord. Se `distractors.ts`.
  *
  * Orden kommer två gånger — alla en gång, och sedan alla igen i en annan
- * ordning. Se `words/listening.ts` för urvalet och ordningen.
+ * ordning, med ett nytt påstående. Se `words/listening.ts`.
  *
- * Ingenting här mäts. Kortet har inget svar och ingen klocka, och motorn får
- * aldrig höra av det: att lyssna är repetition och inte ett prov. Det enda som
- * sparas är loggen, så att det syns att ljudlistorna används.
- *
- * Trycket gör det man väntar på: medan ordet hörs visar det svaret direkt,
- * och när svaret syns går det vidare. Höger svep går också vidare. Resten sköter
- * sig självt, i en takt som ger tid att tänka.
+ * Svaren mäts inte. Att höra ett ord är en annan kanal än att läsa det, med en
+ * annan tid, och motorns baslinjer är satta på läsning; en hörd dom i samma
+ * fönster vore just den sortens brus grenen finns för att hålla borta. Svaren
+ * räknas bara här, till slutkortet, och står i loggen.
  */
 import {
   ChangeDetectionStrategy,
@@ -25,17 +27,28 @@ import {
 } from '@angular/core';
 import { Tracker } from '../services/tracker';
 import { Voice } from '../services/voice';
-import { ChoiceCard, SwipeAnswer, SwipeViewComponent } from '../swipe-view/swipe-view.component';
+import {
+  ChoiceCard,
+  SwipeAnswer,
+  SwipeCard,
+  SwipeViewComponent,
+} from '../swipe-view/swipe-view.component';
 import { Response } from '../training/word-state';
+import { statementFor } from '../words/distractors';
 import { listenOrder } from '../words/listening';
 import { WordPair } from '../words/word-catalog';
 
-/** Tid att tänka efter att ordet hörts, innan svaret syns. */
-export const THINK_MS = 2600;
-/** Hur länge svaret står kvar innan nästa ord. */
-export const SHOW_MS = 2400;
+/** Så länge ett svar får dröja innan rösten läser ordet en gång till. Aldrig mer än en. */
+const REPEAT_AFTER_MS = 6000;
 
-type Phase = 'asleep' | 'listen' | 'shown' | 'done';
+type Phase = 'asleep' | 'playing' | 'done';
+
+/** Hur ljudlistan gått, till slutkortet. */
+export interface ListenTally {
+  right: number;
+  wrong: number;
+  unsure: number;
+}
 
 @Component({
   selector: 'app-listen-view',
@@ -54,15 +67,17 @@ export class ListenViewComponent implements OnInit, OnDestroy {
 
   order: WordPair[] = [];
   at = 0;
-  phase: Phase = 'listen';
-  paused = false;
+  phase: Phase = 'playing';
   /** Sant medan ordet läses upp. */
   speaking = false;
-  card: ChoiceCard = itemCard();
-  private timer: ReturnType<typeof setTimeout> | null = null;
-  /** Räknas upp vid varje steg, så att en gammal väntan inte flyttar fram. */
-  private step = 0;
+  card: SwipeCard = startCard();
+  tally: ListenTally = { right: 0, wrong: 0, unsure: 0 };
+  /** Ord som blev fel eller «vet ej», en gång var. */
+  missed: WordPair[] = [];
+
   private swiped: Response | null = null;
+  private shownAt = 0;
+  private repeat: ReturnType<typeof setTimeout> | null = null;
   private began = Date.now();
 
   ngOnInit(): void {
@@ -76,14 +91,13 @@ export class ListenViewComponent implements OnInit, OnDestroy {
     });
     if (this.voice.asleep) {
       this.phase = 'asleep';
-      this.card = startCard();
     } else {
-      this.play();
+      this.deal();
     }
   }
 
   ngOnDestroy(): void {
-    this.clear();
+    this.clearRepeat();
     this.voice.stop();
   }
 
@@ -104,6 +118,10 @@ export class ListenViewComponent implements OnInit, OnDestroy {
     return Array.from({ length: this.total }, (_, i) => i);
   }
 
+  get missedText(): string {
+    return this.missed.map((pair) => `${pair.en} = ${pair.sv}`).join(', ');
+  }
+
   get voiceNote(): string | null {
     if (this.voice.lastError !== null) {
       return `${this.voice.lastError} Webbläsarens röst läser i stället.`;
@@ -111,126 +129,124 @@ export class ListenViewComponent implements OnInit, OnDestroy {
     return this.voice.mode === 'none' ? 'Den här webbläsaren kan inte läsa upp ord.' : null;
   }
 
-  /** Läser upp ordet som står på tur och väntar sedan på svaret. */
-  private async play(): Promise<void> {
+  /** Lägger fram kortet för ordet som står på tur, och läser upp det. */
+  private deal(): void {
     const word = this.current;
     if (word === null) {
       this.finish();
       return;
     }
-    this.clear();
-    const step = ++this.step;
-    this.phase = 'listen';
+    this.phase = 'playing';
+    this.card = {
+      kind: 'trueFalse',
+      statement: statementFor(word, 'en', this.words),
+      heard: true,
+    };
+    this.shownAt = Date.now();
+    void this.say(true);
+  }
+
+  /** Läser upp ordet. Dröjer svaret läses det en gång till. */
+  private async say(first: boolean): Promise<void> {
+    const word = this.current;
+    if (word === null) {
+      return;
+    }
+    this.clearRepeat();
     this.speaking = true;
     this.changes.markForCheck();
+    const card = this.card;
     await this.voice.say(word.en, this.again ? 1 : 0);
-    if (step !== this.step) {
+    if (card !== this.card) {
       return;
     }
     this.speaking = false;
     this.changes.markForCheck();
-    if (!this.paused) {
-      this.timer = setTimeout(() => this.reveal(), THINK_MS);
-    }
-  }
-
-  reveal(): void {
-    if (this.phase !== 'listen') {
-      return;
-    }
-    this.clear();
-    const step = ++this.step;
-    this.phase = 'shown';
-    this.changes.markForCheck();
-    if (!this.paused) {
-      this.timer = setTimeout(() => {
-        if (step === this.step) {
-          this.next();
+    if (first) {
+      this.repeat = setTimeout(() => {
+        if (card === this.card) {
+          void this.say(false);
         }
-      }, SHOW_MS);
+      }, REPEAT_AFTER_MS);
     }
   }
 
-  next(): void {
-    this.clear();
-    this.voice.stop();
-    this.at++;
-    if (this.at >= this.total) {
-      this.finish();
-      return;
-    }
-    this.card = itemCard();
-    void this.play();
-  }
-
-  /** Ett tryck på kortet: väck ljudet, visa svaret, eller gå vidare. */
+  /** Ett tryck: väcker ljudet första gången, spelar ordet igen sedan. */
   onTap(): void {
     if (this.phase === 'asleep') {
       this.voice.wake();
-      this.card = itemCard();
-      void this.play();
-    } else if (this.phase === 'listen') {
-      this.reveal();
-    } else if (this.phase === 'shown') {
-      this.next();
-    } else {
+      this.deal();
+    } else if (this.phase === 'done') {
       this.leave();
+    } else {
+      this.replay();
     }
   }
 
-  onSwipe(answer: SwipeAnswer): void {
-    this.swiped = answer.response;
+  replay(): void {
+    this.voice.wake();
+    this.tracker.log('listen.replay', { word: this.current?.en ?? null });
+    void this.say(false);
   }
 
-  /** Kortet har lämnat bordet: nu händer det svepet betydde. */
+  onAnswer(answer: SwipeAnswer): void {
+    if (this.phase !== 'playing' || this.card.kind !== 'trueFalse') {
+      this.swiped = answer.response;
+      return;
+    }
+    this.clearRepeat();
+    this.voice.stop();
+    const statement = this.card.statement;
+    const right =
+      answer.response === 'unsure' ? null : (answer.response === 'affirm') === statement.truthy;
+    if (right === true) {
+      this.tally.right++;
+    } else {
+      if (right === false) {
+        this.tally.wrong++;
+      } else {
+        this.tally.unsure++;
+      }
+      if (!this.missed.includes(statement.pair)) {
+        this.missed.push(statement.pair);
+      }
+    }
+    this.tracker.log('listen.answer', {
+      en: statement.asked,
+      shown: statement.shown,
+      truthy: statement.truthy,
+      as: answer.response,
+      right,
+      ms: Date.now() - this.shownAt,
+      again: this.again,
+    });
+  }
+
+  /** Kortet har lämnat bordet: nästa ord, eller det slutkortet bad om. */
   onLanded(): void {
-    const swiped = this.swiped;
-    this.swiped = null;
     if (this.phase === 'done') {
+      const swiped = this.swiped;
+      this.swiped = null;
       if (swiped === 'affirm') {
         this.leave();
       } else if (swiped === 'deny') {
         this.restart();
       }
-    } else if (swiped === 'affirm') {
-      this.next();
-    }
-  }
-
-  /** Spelar ordet igen. Väntan börjar om efteråt. */
-  replay(): void {
-    if (this.phase === 'asleep' || this.phase === 'done') {
-      this.onTap();
       return;
     }
-    this.voice.wake();
-    this.tracker.log('listen.replay', { word: this.current?.en ?? null });
-    const shown = this.phase === 'shown';
-    void this.play().then(() => {
-      if (shown && this.phase === 'listen') {
-        this.reveal();
-      }
-    });
-  }
-
-  togglePause(): void {
-    this.paused = !this.paused;
-    if (this.paused) {
-      this.clear();
-    } else if (this.phase === 'listen' && !this.speaking) {
-      this.timer = setTimeout(() => this.reveal(), THINK_MS / 2);
-    } else if (this.phase === 'shown') {
-      this.timer = setTimeout(() => this.next(), SHOW_MS / 2);
-    }
+    this.at++;
+    this.deal();
+    this.changes.markForCheck();
   }
 
   restart(): void {
     this.tracker.log('listen.again', {});
     this.order = listenOrder(this.words);
     this.at = 0;
+    this.tally = { right: 0, wrong: 0, unsure: 0 };
+    this.missed = [];
     this.began = Date.now();
-    this.card = itemCard();
-    void this.play();
+    this.deal();
   }
 
   leave(): void {
@@ -241,23 +257,19 @@ export class ListenViewComponent implements OnInit, OnDestroy {
   }
 
   private finish(): void {
-    this.clear();
+    this.clearRepeat();
     this.phase = 'done';
     this.card = doneCard();
-    this.tracker.log('listen.done', { of: this.total, ms: Date.now() - this.began });
+    this.tracker.log('listen.done', { of: this.total, ...this.tally, ms: Date.now() - this.began });
     this.changes.markForCheck();
   }
 
-  private clear(): void {
-    if (this.timer !== null) {
-      clearTimeout(this.timer);
-      this.timer = null;
+  private clearRepeat(): void {
+    if (this.repeat !== null) {
+      clearTimeout(this.repeat);
+      this.repeat = null;
     }
   }
-}
-
-function itemCard(): ChoiceCard {
-  return { kind: 'choice', label: 'Lyssna på ordet. Tryck för att se det på svenska.', affirm: 'Nästa', deny: null, unsure: null };
 }
 
 function startCard(): ChoiceCard {

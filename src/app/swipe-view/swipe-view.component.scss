@@ -466,3 +466,18 @@
     25% { transform: translateX(-7%) rotate(-5deg); }
     60% { transform: translateX(7%) rotate(3deg); }
 }
+
+/* Ljudlistans fråga: en högtalare där ordet brukar stå. */
+.word--heard svg {
+    width: calc(var(--card-size) * 0.26);
+    height: calc(var(--card-size) * 0.26);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.word--heard svg path:first-child {
+    fill: currentColor;
+}

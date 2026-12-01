@@ -121,72 +121,40 @@
     fill: currentColor;
 }
 
-/* Högtalaren. Vågorna pulserar medan ordet hörs. */
-.ear {
+.face-hero {
     display: flex;
-    justify-content: center;
-}
-
-.ear svg {
-    width: calc(var(--card-size) * 0.34);
-    height: calc(var(--card-size) * 0.34);
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.ear svg path:first-child {
-    fill: currentColor;
-}
-
-.ear .wave {
-    opacity: 0.35;
-}
-
-.ear--live .wave {
-    animation: wave 0.9s ease-in-out infinite;
-}
-
-.ear--live .wave--far {
-    animation-delay: 0.2s;
-}
-
-@keyframes wave {
-    50% {
-        opacity: 1;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .ear--live .wave {
-        animation: none;
-        opacity: 1;
-    }
-}
-
-.answer {
-    display: grid;
-    gap: calc(var(--card-size) * 0.03);
-    text-align: center;
-}
-
-.en {
-    font-family: var(--font-body);
-    font-size: calc(var(--card-size) * 0.06);
-    font-weight: 600;
-    opacity: 0.75;
-    overflow-wrap: anywhere;
-}
-
-.sv {
+    align-items: baseline;
+    gap: 0.3em;
     font-family: var(--font-display);
-    font-size: calc(var(--card-size) * 0.12);
+    font-size: calc(var(--card-size) * 0.2);
     font-weight: 800;
-    line-height: 1.05;
-    overflow-wrap: anywhere;
-    text-wrap: balance;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.face-of {
+    font-family: var(--font-body);
+    font-size: calc(var(--card-size) * 0.05);
+    font-weight: 700;
+}
+
+.face-split {
+    display: flex;
+    gap: calc(var(--card-size) * 0.08);
+    font-family: var(--font-body);
+}
+
+.face-split dt {
+    font-size: calc(var(--card-size) * 0.036);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+
+.face-split dd {
+    font-family: var(--font-display);
+    font-size: calc(var(--card-size) * 0.08);
+    font-weight: 800;
 }
 
 .controls {

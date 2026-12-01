@@ -54,7 +54,16 @@ import { Response } from '../training/word-state';
  * gester, och det är meningen: den som svarat på det kan kortet.
  */
 export type SwipeCard =
-  | { kind: 'trueFalse'; statement: Statement }
+  | {
+      kind: 'trueFalse';
+      statement: Statement;
+      /**
+       * Om frågan hörs i stället för att läsas: ljudlistornas kort. Ordet står
+       * då inte på kortet — en högtalare gör det — och ett tryck spelar det
+       * igen i stället för att vicka. Facit under kortet visar ordet efteråt.
+       */
+      heard?: boolean;
+    }
   | { kind: 'recall'; word: DirectedWord }
   | {
       kind: 'ask';
@@ -395,6 +404,11 @@ export class SwipeViewComponent implements OnChanges, OnDestroy {
       : promptOf(this.card.word.pair, this.card.word.direction);
   }
 
+  /** Om frågan hörs i stället för att stå på kortet. */
+  get heard(): boolean {
+    return this.card.kind === 'trueFalse' && this.card.heard === true;
+  }
+
   /** Om kortet är ett påstående om en själv och inte en glosa. */
   get asking(): boolean {
     return this.card.kind === 'ask';
@@ -571,6 +585,11 @@ export class SwipeViewComponent implements OnChanges, OnDestroy {
     }
     if (this.card.kind === 'choice') {
       this.tracker.log('tap', { on: 'card' });
+      this.tapped.emit();
+      return;
+    }
+    if (this.heard) {
+      this.tracker.log('tap', { on: 'card', did: 'replay' });
       this.tapped.emit();
       return;
     }
@@ -786,7 +805,7 @@ export class SwipeViewComponent implements OnChanges, OnDestroy {
 function describeCard(card: SwipeCard): Record<string, unknown> {
   if (card.kind === 'trueFalse') {
     const { asked, shown, truthy, direction } = card.statement;
-    return { kind: 'word', asked, shown, truthy, dir: direction };
+    return { kind: 'word', asked, shown, truthy, dir: direction, ...(card.heard ? { heard: true } : {}) };
   }
   if (card.kind === 'ask') {
     return card.why === true ? { kind: 'ask', text: card.text, why: true } : { kind: 'ask', text: card.text };
