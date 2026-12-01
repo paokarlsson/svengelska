@@ -295,7 +295,10 @@ Det finns två sorter. Ett **personkort** — `Jag gör gärna saker med händer
 och minnesknep ska komma ur. De är skrivna som vanor och inte som omdömen om
 sig själv, för `Jag älskar naturen` säger nästan alla ja till. Personkorten är
 inte personligheten nedan: dragen säger *hur* en lista byggs, personkorten
-*vad* exemplen handlar om. Ett **upplevelsekort** — resten av det här avsnittet —
+*vad* exemplen handlar om. Under ett personkort står en tyst knapp, «Varför
+frågar appen?», som fäller upp en mening om vad svaret används till — ett kort
+om vanor mitt bland glosorna kan annars kännas som en konstig fråga. Ett
+**upplevelsekort** — resten av det här avsnittet —
 öppnar ett ämne.
 
 Varje avbrott hör till ett av tolv områden — ute, sport, musik, skapa, djur,

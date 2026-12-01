@@ -519,7 +519,10 @@ export class HomeViewComponent implements OnInit, OnDestroy {
 
   private nextWaitCard(): void {
     this.waitItem = this.breaks.peek();
-    this.waitCard = this.waitItem === null ? null : { kind: 'ask', text: this.waitItem.text };
+    this.waitCard =
+      this.waitItem === null
+        ? null
+        : { kind: 'ask', text: this.waitItem.text, why: this.waitItem.kind === 'person' };
   }
 
   /** Låter appen välja temat, efter det startrundan sa. */

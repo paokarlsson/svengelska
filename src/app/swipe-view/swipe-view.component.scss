@@ -207,6 +207,58 @@
 /* --- Domen ----------------------------------------------------------------
    Raden har alltid höjd, även när den är tom: hoppar den fram och tillbaka
    flyttar den raden under fingret mellan två kort. */
+/* --- Varför ------------------------------------------------------------------
+   Under ett personkort: en tyst knapp som fäller upp en mening om vad svaret
+   används till. Den tar ingen plats från kortet och syns inte på andra kort. */
+
+.why {
+    display: flex;
+    justify-content: center;
+    font-family: var(--font-body);
+    text-align: center;
+}
+
+.why-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.35em 0.75em;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: clamp(0.85rem, 3.6vw, 1rem);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.why-btn:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+.why-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 1.25em;
+    height: 1.25em;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    font-size: 0.85em;
+    font-weight: 800;
+    font-style: italic;
+    line-height: 1;
+}
+
+.why-text {
+    max-width: 28rem;
+    margin: 0;
+    font-size: clamp(0.85rem, 3.6vw, 1rem);
+    line-height: 1.4;
+    color: var(--text-muted);
+}
+
 .verdict {
     display: flex;
     align-items: center;

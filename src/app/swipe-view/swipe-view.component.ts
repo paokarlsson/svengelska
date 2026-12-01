@@ -55,7 +55,16 @@ import { Response } from '../training/word-state';
 export type SwipeCard =
   | { kind: 'trueFalse'; statement: Statement }
   | { kind: 'recall'; word: DirectedWord }
-  | { kind: 'ask'; text: string }
+  | {
+      kind: 'ask';
+      text: string;
+      /**
+       * Om kortet ska kunna förklara sig. Sätts på personkorten — «Jag är
+       * oftast ute på helgerna» — som annars kan kännas som en konstig fråga
+       * mitt bland glosorna. Se `intro/breaks.ts`.
+       */
+      why?: boolean;
+    }
   | ChoiceCard;
 
 /**
@@ -196,6 +205,8 @@ export class SwipeViewComponent implements OnChanges, OnDestroy {
 
   /** `asking` för frågan, `revealed` när facit ligger uppe i återkalla. */
   phase: 'asking' | 'revealed' = 'asking';
+  /** Om förklaringen under ett personkort är uppfälld. */
+  explaining = false;
 
   /** -1 helt åt vänster, 0 i vila, +1 helt åt höger. */
   progress = 0;
@@ -239,6 +250,20 @@ export class SwipeViewComponent implements OnChanges, OnDestroy {
   private dragEndedAt = 0;
   private verdictTimer: ReturnType<typeof setTimeout> | null = null;
 
+  /** Om kortet går att få förklarat. */
+  get explainable(): boolean {
+    return this.card.kind === 'ask' && this.card.why === true;
+  }
+
+  /**
+   * Fäller upp förklaringen under ett personkort. Svarar inte och rör inte
+   * kortet — den som läst kan svepa som vanligt, eller hoppa över.
+   */
+  explain(): void {
+    this.explaining = true;
+    this.tracker.log('tap', { on: 'why' });
+  }
+
   /**
    * Nytt kort på bordet.
    *
@@ -253,6 +278,7 @@ export class SwipeViewComponent implements OnChanges, OnDestroy {
     this.nudging = null;
     this.wobbling = false;
     this.phase = 'asking';
+    this.explaining = false;
     this.progress = 0;
     this.down = 0;
     this.leaving = null;
@@ -728,7 +754,7 @@ function describeCard(card: SwipeCard): Record<string, unknown> {
     return { kind: 'word', asked, shown, truthy, dir: direction };
   }
   if (card.kind === 'ask') {
-    return { kind: 'ask', text: card.text };
+    return card.why === true ? { kind: 'ask', text: card.text, why: true } : { kind: 'ask', text: card.text };
   }
   if (card.kind === 'choice') {
     return { kind: 'choice', label: card.label, right: card.affirm, left: card.deny, down: card.unsure };

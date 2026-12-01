@@ -46,6 +46,25 @@
         </div>
     </div>
 
+    @if (explainable) {
+    <!-- Ett personkort kan kännas som en konstig fråga mitt bland glosorna.
+         Det får förklara sig, men bara för den som frågar. -->
+    <div class="why">
+        @if (explaining) {
+        <p class="why-text">
+            Appen vill lära känna dig lite, så att orden, exemplen och minnesknepen
+            handlar om sådant du känner igen dig i. Det är inget prov: det finns
+            inget fel svar, och du kan alltid hoppa över.
+        </p>
+        } @else {
+        <button type="button" class="why-btn" (click)="explain()">
+            <span class="why-icon" aria-hidden="true">i</span>
+            Varför frågar appen?
+        </button>
+        }
+    </div>
+    }
+
     <p class="verdict" role="status" aria-live="polite">
         @if (verdict; as said) {
         <span class="said" [class.said--wrong]="said.tone === 'wrong'"

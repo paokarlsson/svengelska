@@ -345,7 +345,7 @@ export class SessionViewComponent implements OnInit, OnDestroy {
       this.breakItem = this.breaks.peek();
       if (this.breakItem !== null) {
         this.task = null;
-        this.card = { kind: 'ask', text: this.breakItem.text };
+        this.card = { kind: 'ask', text: this.breakItem.text, why: this.breakItem.kind === 'person' };
         return;
       }
     }
