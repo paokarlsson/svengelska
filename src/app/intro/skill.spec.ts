@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Profile, RoundNote, TOP_LEVEL, emptyProfile } from './profile';
-import { MIN_ANSWERED, describeSkill, moved, sayLevel, skillOf, tooEasy, warmupFor } from './skill';
+import { MIN_ANSWERED, describeSkill, moved, sayLevel, skillOf, outgrown, tooEasy, warmupFor } from './skill';
 import { wordsOnStep } from './intro-run';
 
 const round = (aim: number, hits: number, answered = 20): RoundNote => ({ list: 'l', aim, answered, hits });
@@ -106,5 +106,23 @@ describe('tooEasy', () => {
     expect(tooEasy(null, 1)).toBe(false);
     expect(tooEasy(emptyProfile(), 1)).toBe(false);
     expect(tooEasy(at(5), null)).toBe(false);
+  });
+});
+
+describe('outgrown', () => {
+  const adult = { ...emptyProfile(), age: 'adult' as const, level: 5 };
+
+  it('döljer en inbyggd lista som är för lätt, men bara med nyckel', () => {
+    expect(outgrown(adult, 1, true, true)).toBe(true);
+    expect(outgrown(adult, 1, true, false)).toBe(false);
+  });
+
+  // En egen lista har någon bett om. Den står kvar.
+  it('döljer aldrig en egen lista', () => {
+    expect(outgrown(adult, 1, false, true)).toBe(false);
+  });
+
+  it('döljer inget som passar nivån', () => {
+    expect(outgrown({ ...emptyProfile(), level: 2 }, 1, true, true)).toBe(false);
   });
 });

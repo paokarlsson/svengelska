@@ -170,3 +170,23 @@ export function tooEasy(profile: Profile | null, aim: number | null): boolean {
   const skill = skillOf(profile);
   return skill !== null && skill - aim >= TOO_FAR_BELOW;
 }
+
+/**
+ * Så många listor på rätt nivå appen skriver i stället för de inbyggda den
+ * döljer. Tre räcker att välja bland, och varje varv flyttar nivån — en lista
+ * skriven efter några varv träffar bättre än en skriven nu. Fler skrivs när
+ * någon ber om dem. ANTAGANDE: satt på känsla.
+ */
+export const LISTS_AT_LEVEL = 3;
+
+/**
+ * Om en inbyggd lista ska döljas: det finns en nyckel, så appen kan skriva
+ * något bättre, och listan ligger `TOO_FAR_BELOW` steg eller mer under nivån.
+ *
+ * Bara byggets listor. En egen lista har någon bett om, och den står kvar.
+ * Orden försvinner inte: ett ord som setts kommer tillbaka i repetitionen som
+ * förut, oavsett vilken lista det kom ur.
+ */
+export function outgrown(profile: Profile | null, aim: number | null, builtIn: boolean, hasKey: boolean): boolean {
+  return hasKey && builtIn && tooEasy(profile, aim);
+}

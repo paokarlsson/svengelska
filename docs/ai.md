@@ -103,6 +103,20 @@ läggas ovanpå. Skicka då bara meningen till Gemini, aldrig personbilden.
 visats. Jämför hur ofta ett envist ord sitter efter en krok med hur ofta det
 sitter utan.
 
+## Listor på rätt nivå — byggt
+
+En vuxen som klarar `although` i startrundan ska inte möta lågstadiets
+`sunny = soligt`.
+
+- **Utan nyckel** säger startsidan det rakt ut när listan ligger två steg
+  eller mer under nivån, och erbjuder en väg till en nyckel.
+- **Med nyckel** döljs de inbyggda listor som är för lätta, och appen skriver
+  tre nya på rätt nivå i bakgrunden. Claude väljer teman ur profilen. Egna
+  listor döljs aldrig.
+
+Tre och inte sex, för att varje varv flyttar nivån: en lista skriven efter
+några varv träffar bättre än en skriven nu. Fler skrivs när någon ber om dem.
+
 ## Övriga idéer — inte byggda
 
 | Idé | Vad den gör | Insats |
@@ -120,6 +134,7 @@ sitter utan.
 - [x] Personbilden i profilen, skickad med till list- och minnesknepsanropen
 - [x] Minnesknep: utlösare och Claude-mening
 - [x] «Varför frågar appen?» under avbrotten
+- [x] För lätta listor: säg det utan nyckel, ersätt dem med nyckel
 - [ ] Bild till minnesknepen
 - [ ] Foto av glosor in i listskrivaren
 - [ ] Mät om minnesknepen hjälper, när det finns loggar att jämföra

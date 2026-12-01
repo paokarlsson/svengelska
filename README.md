@@ -220,6 +220,16 @@ byggets lågstadielistor. Då står det att listorna är gjorda för lågstadiet
 att en nyckel ger listor på rätt nivå, med en knapp till nyckeln. Med nyckel,
 eller med listor i banken, är knappen «Välj en lista på min nivå».
 
+**Med nyckel döljs de inbyggda listor som är för lätta** (`outgrown()`), och
+appen skriver nya i deras ställe (`services/list-refill.ts`): en i taget, i
+bakgrunden, tills det finns tre egna listor. Temat väljer Claude ur profilen,
+som vid «Välj åt mig», och redan tagna teman och ord undviks. Påfyllningen
+fortsätter medan någon övar, och slutar efter ett fel tills sidan laddas om —
+en felaktig nyckel ska inte ge ett nytt anrop varje gång startsidan visas.
+Egna listor döljs aldrig, och orden i de dolda försvinner inte: ett ord som
+setts kommer tillbaka i repetitionen som förut. Loggen visar det som
+`list.fill`, `list.filled` och `list.fill.failed`.
+
 ### Vad Claude kostar
 
 Under Inställningar står vad Claude kostat med nyckeln, i dollar: totalt, antal
