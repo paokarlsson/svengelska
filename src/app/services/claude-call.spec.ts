@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it } from 'vitest';
-import { CallRecord, LIST_TASK, askClaude } from './claude-call';
+import { BREAK_TASK, CallRecord, HAIKU, HOOK_TASK, INTRO_TASK, LIST_TASK, OPUS, askClaude } from './claude-call';
 import { ListWriteError, WriteFailure } from './list-write-error';
 import { LIST_INSTRUCTIONS, LIST_SCHEMA } from '../words/generated-list';
 
@@ -92,6 +92,22 @@ describe('askClaude', () => {
     expect(sent[0]['output_config']).toMatchObject({
       format: { type: 'json_schema', schema: LIST_SCHEMA },
     });
+  });
+
+  // Opus för det som kräver eftertanke, Haiku för det som skrivs medan någon sveper.
+  it('väljer modell efter uppdrag', () => {
+    expect(LIST_TASK.model).toBe(OPUS);
+    expect([INTRO_TASK, BREAK_TASK, HOOK_TASK].map((task) => task.model)).toEqual([HAIKU, HAIKU, HAIKU]);
+  });
+
+  it('ber om reserv vid avböjt bara för Opus, som har en', async () => {
+    const sent: Record<string, unknown>[] = [];
+    await askClaude(clientThat(message('{}'), sent), 'x', LIST_TASK);
+    await askClaude(clientThat(message('{}'), sent), 'x', BREAK_TASK);
+    expect(sent[0]).toMatchObject({ model: OPUS, fallbacks: 'default', betas: ['server-side-fallback-2026-07-01'] });
+    expect(sent[1]['model']).toBe(HAIKU);
+    expect(sent[1]).not.toHaveProperty('fallbacks');
+    expect(sent[1]).not.toHaveProperty('betas');
   });
 
   it('säger ifrån när svaret inte är JSON', async () => {

@@ -5,6 +5,7 @@ import {
   LIST_SIZE,
   blockFromReply,
   describeLearner,
+  describePerson,
   listRequestText,
   withoutLeaks,
 } from './generated-list';
@@ -134,6 +135,18 @@ describe('listRequestText', () => {
   });
 });
 
+describe('kastade kort', () => {
+  it('ber Claude låta bli glosor eleven kastat', () => {
+    const text = listRequestText('', { known: [], discarded: [{ en: 'quay', sv: 'kaj' }] });
+    expect(text).toContain('kastat de här korten som omöjliga');
+    expect(text).toContain('quay = kaj');
+  });
+
+  it('säger inget när inget kastats', () => {
+    expect(listRequestText('rymden', { known: [] })).not.toContain('kastat');
+  });
+});
+
 describe('hur övningen gått', () => {
   it('följer med frågan när den finns', () => {
     const text = listRequestText('', { known: [], profile: null, practice: 'Svårast just nu: reluctant' });
@@ -220,6 +233,37 @@ describe('describeLearner', () => {
     const willing = describeLearner({ ...emptyProfile(), voluntary: true })!;
     const made = describeLearner({ ...emptyProfile(), voluntary: false })!;
     expect(willing).not.toBe(made);
+  });
+});
+
+describe('describePerson', () => {
+  const profile = {
+    ...emptyProfile(),
+    breaks: [
+      { text: 'Jag gör gärna saker med händerna', answer: 'yes' as const, opens: 'gör hellre än läser', area: 'making' as const, kind: 'person' as const },
+      { text: 'Jag är helst hemma på kvällarna', answer: 'no' as const, opens: 'hemmakär', area: 'home' as const, kind: 'person' as const },
+      { text: 'Jag har klappat en ko', answer: 'yes' as const, opens: 'bondgården', area: 'animals' as const },
+    ],
+  };
+
+  it('ger svaren på personkorten, och vad ett ja säger', () => {
+    const text = describePerson(profile)!;
+    expect(text).toContain('«Jag gör gärna saker med händerna»: sant (säger: gör hellre än läser)');
+    expect(text).toContain('«Jag är helst hemma på kvällarna»: falskt');
+    expect(text).not.toContain('hemmakär');
+    expect(text).not.toContain('klappat');
+  });
+
+  // Ett personkort är inget ordområde. Det får inte stå bland dem.
+  it('håller personkorten skilda från ordområdena i beskrivningen', () => {
+    const text = describeLearner(profile)!;
+    const areas = text.slice(text.indexOf('Svar på avbrott'));
+    expect(areas).toContain('klappat en ko');
+    expect(areas).not.toContain('händerna');
+  });
+
+  it('ger null utan personkort', () => {
+    expect(describePerson(emptyProfile())).toBeNull();
   });
 });
 

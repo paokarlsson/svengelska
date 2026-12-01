@@ -11,7 +11,13 @@
  */
 import { Injectable } from '@angular/core';
 import { loadLists, saveLists } from '../services/list-store';
-import { WORD_BLOCKS, WordBlock, WordPair, uniqueWords } from './word-catalog';
+import { WORD_BLOCKS, WordBlock, WordPair, pairKey, uniqueWords } from './word-catalog';
+
+/**
+ * Var de kastade korten ligger. En egen nyckel, som listorna: att ett kort
+ * kastats är ett val om innehållet, inte en mätning av vad någon kan.
+ */
+export const DISCARDED_KEY = 'svengelska-discarded';
 
 /** Trappsteget byggets listor räknas som. Se `aimOf()`. */
 export const BUILT_IN_AIM = 1;
@@ -19,6 +25,15 @@ export const BUILT_IN_AIM = 1;
 @Injectable({ providedIn: 'root' })
 export class WordLibrary {
   private own: WordBlock[] = loadLists().filter((block) => !isBuiltIn(block.id));
+  /**
+   * Glosor som kastats som omöjliga, med det de hette när de kastades.
+   *
+   * Ett kort kan vara omöjligt av skäl som inte är elevens: en översättning
+   * som är fel, ett felsvar som också är rätt, ett ord som inte går att veta
+   * utan sammanhang. Den som övar får då kasta det, och det kommer inte
+   * tillbaka — varken som nytt ord eller i repetitionen.
+   */
+  private discardedPairs: WordPair[] = readDiscarded();
 
   /**
    * Räknade en gång per ändring och inte per fråga: mallarna läser dem vid
@@ -38,13 +53,49 @@ export class WordLibrary {
   }
 
   /**
-   * Alla glosor, en gång var.
+   * Alla glosor, en gång var, utom de kastade.
    *
    * Det repetitionsplanen behöver: ett ord som fastnat i en lista ska kunna
    * komma tillbaka samma dag som en annan är ny.
    */
   get words(): readonly WordPair[] {
     return this.allWords;
+  }
+
+  /** En listas glosor utom de kastade. Det ett varv hämtar nya ord ur. */
+  playable(block: WordBlock): WordPair[] {
+    const gone = new Set(this.discardedPairs.map(pairKey));
+    return block.words.filter((pair) => !gone.has(pairKey(pair)));
+  }
+
+  /** De kastade glosorna, så att den som skriver en ny lista kan undvika dem. */
+  get discarded(): readonly WordPair[] {
+    return this.discardedPairs;
+  }
+
+  /** Kastar en glosa åt båda hållen. Framstegen ligger kvar, men ordet kommer inte tillbaka. */
+  discard(pair: WordPair): void {
+    if (this.discardedPairs.some((other) => pairKey(other) === pairKey(pair))) {
+      return;
+    }
+    this.discardedPairs = [...this.discardedPairs, { en: pair.en, sv: pair.sv }];
+    try {
+      localStorage.setItem(DISCARDED_KEY, JSON.stringify(this.discardedPairs));
+    } catch {
+      // Går det inte att spara är kortet kastat tills sidan laddas om.
+    }
+    this.rebuild();
+  }
+
+  /** Glömmer de kastade korten. För den som börjar om. */
+  clearDiscarded(): void {
+    this.discardedPairs = [];
+    try {
+      localStorage.removeItem(DISCARDED_KEY);
+    } catch {
+      // Inget att ta bort där inget gick att spara.
+    }
+    this.rebuild();
   }
 
   byId(id: string | null): WordBlock | null {
@@ -110,7 +161,27 @@ export class WordLibrary {
 
   private rebuild(): void {
     this.allBlocks = [...WORD_BLOCKS, ...this.own];
-    this.allWords = uniqueWords(this.allBlocks.flatMap((block) => block.words));
+    const gone = new Set((this.discardedPairs ?? []).map(pairKey));
+    this.allWords = uniqueWords(this.allBlocks.flatMap((block) => block.words)).filter(
+      (pair) => !gone.has(pairKey(pair)),
+    );
+  }
+}
+
+/** De kastade glosorna ur lagringen. Det som inte är en glosa faller bort. */
+function readDiscarded(): WordPair[] {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(DISCARDED_KEY) ?? '[]');
+    return Array.isArray(raw)
+      ? raw
+          .filter(
+            (item): item is WordPair =>
+              typeof item === 'object' && item !== null && typeof item.en === 'string' && typeof item.sv === 'string',
+          )
+          .map((pair) => ({ en: pair.en, sv: pair.sv }))
+      : [];
+  } catch {
+    return [];
   }
 }
 

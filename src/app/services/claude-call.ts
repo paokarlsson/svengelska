@@ -15,17 +15,26 @@ import Anthropic from '@anthropic-ai/sdk';
 import { BREAK_INSTRUCTIONS, BREAK_SCHEMA } from '../intro/breaks';
 import { FOLLOW_UP_INSTRUCTIONS, FOLLOW_UP_SCHEMA } from '../intro/follow-up';
 import { INTRO_INSTRUCTIONS, INTRO_SCHEMA } from '../intro/intro-writing';
+import { HOOK_INSTRUCTIONS, HOOK_SCHEMA } from '../words/memory-hook';
 import { LIST_INSTRUCTIONS, LIST_SCHEMA } from '../words/generated-list';
 import { ListWriteError } from './list-write-error';
 
-/** Modellen som skriver listorna. */
-const MODEL = 'claude-opus-5-5';
+/**
+ * Modellerna. Opus för det som kräver eftertanke, Haiku för det som är kort
+ * och skrivs medan någon sveper.
+ *
+ * Haiku har ingen reserv om den avböjer — se `fallbacks` nedan — men ett
+ * avböjt avbrott eller minnesknep kostar inget: då blir det ett frö, eller
+ * inget knep.
+ */
+export const OPUS = 'claude-opus-5-5';
+export const HAIKU = 'claude-haiku-5-5';
 
 /** Taket för ett svar. Långt över vad ett svar brukar bli; se `max_tokens` nedan. */
 const MAX_TOKENS = 16000;
 
 /** Uppdragen appen har. */
-export type TaskName = 'list' | 'followup' | 'intro' | 'break';
+export type TaskName = 'list' | 'followup' | 'intro' | 'break' | 'hook';
 
 /**
  * Hur länge ett anrop får ta, i millisekunder.
@@ -40,10 +49,11 @@ export function connect(apiKey: string): Anthropic {
   return new Anthropic({ apiKey, dangerouslyAllowBrowser: true, timeout: TIMEOUT_MS });
 }
 
-/** Vad som skiljer ett uppdrag från ett annat: instruktionen, formen och hur länge modellen tänker. */
+/** Vad som skiljer ett uppdrag från ett annat: modellen, instruktionen, formen och hur länge modellen tänker. */
 export interface Task {
   /** Uppdragets namn, för loggen. */
   name: TaskName;
+  model: typeof OPUS | typeof HAIKU;
   system: string;
   schema: Record<string, unknown>;
   effort: 'low' | 'medium' | 'high';
@@ -52,6 +62,7 @@ export interface Task {
 /** Att skriva en lista. Felsvaren kräver eftertanke. */
 export const LIST_TASK: Task = {
   name: 'list',
+  model: OPUS,
   system: LIST_INSTRUCTIONS,
   schema: LIST_SCHEMA,
   effort: 'medium',
@@ -64,6 +75,7 @@ export const LIST_TASK: Task = {
  */
 export const FOLLOW_UP_TASK: Task = {
   name: 'followup',
+  model: OPUS,
   system: FOLLOW_UP_INSTRUCTIONS,
   schema: FOLLOW_UP_SCHEMA,
   effort: 'low',
@@ -71,10 +83,11 @@ export const FOLLOW_UP_TASK: Task = {
 
 /**
  * Att skriva startrundans påståenden. Någon sveper medan det skrivs, och de
- * fasta påståendena tar över om det dröjer — därför låg ansträngning.
+ * fasta påståendena tar över om det dröjer — därför Haiku och låg ansträngning.
  */
 export const INTRO_TASK: Task = {
   name: 'intro',
+  model: HAIKU,
   system: INTRO_INSTRUCTIONS,
   schema: INTRO_SCHEMA,
   effort: 'low',
@@ -83,8 +96,21 @@ export const INTRO_TASK: Task = {
 /** Att skriva avbrott. Kort svar, skrivet i bakgrunden medan någon övar. */
 export const BREAK_TASK: Task = {
   name: 'break',
+  model: HAIKU,
   system: BREAK_INSTRUCTIONS,
   schema: BREAK_SCHEMA,
+  effort: 'low',
+};
+
+/**
+ * Att skriva ett minnesknep till ett envist ord. En mening, skriven i
+ * bakgrunden innan den behövs — se `services/hook-store.ts`.
+ */
+export const HOOK_TASK: Task = {
+  name: 'hook',
+  model: HAIKU,
+  system: HOOK_INSTRUCTIONS,
+  schema: HOOK_SCHEMA,
   effort: 'low',
 };
 
@@ -94,6 +120,7 @@ export const TASKS: Record<TaskName, Task> = {
   followup: FOLLOW_UP_TASK,
   intro: INTRO_TASK,
   break: BREAK_TASK,
+  hook: HOOK_TASK,
 };
 
 /**
@@ -138,7 +165,7 @@ export async function askClaude(
 ): Promise<unknown> {
   const began = Date.now();
   const call: CallRecord = {
-    model: MODEL,
+    model: task.model,
     effort: task.effort,
     max_tokens: MAX_TOKENS,
     system: task.system,
@@ -163,13 +190,15 @@ export async function askClaude(
   let response: Anthropic.Beta.BetaMessage;
   try {
     response = await client.beta.messages.create({
-      model: MODEL,
+      model: task.model,
       max_tokens: MAX_TOKENS,
-      // Avböjer modellen av säkerhetsskäl körs samma fråga om på den modell
+      // Avböjer Opus av säkerhetsskäl körs samma fråga om på den modell
       // Anthropic pekar ut, i samma anrop. Utan raden stannar ett avböjt
-      // önskemål där.
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
+      // önskemål där. Haiku har ingen sådan reserv, och en lista med
+      // reservmodeller är ett fel för den — därför bara för Opus.
+      ...(task.model === OPUS
+        ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const }
+        : {}),
       output_config: {
         effort: task.effort,
         format: { type: 'json_schema', schema: task.schema },

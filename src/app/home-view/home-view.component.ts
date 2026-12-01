@@ -45,6 +45,10 @@ import { ListWriteError, WriteFailure } from '../services/list-write-error';
 import { ListWriter } from '../services/list-writer';
 import { ProfileStore } from '../services/profile-store';
 import { BreakDeck } from '../services/break-deck';
+import { HookStore } from '../services/hook-store';
+import { ListRefill } from '../services/list-refill';
+import { Subscription } from 'rxjs';
+import { tooEasy } from '../intro/skill';
 import { CostLedger, DEFAULT_MODEL, Ledger, PRICES, emptyTally } from '../services/ai-cost';
 import type { TaskName } from '../services/claude-call';
 import { Break } from '../intro/breaks';
@@ -121,6 +125,9 @@ export class HomeViewComponent implements OnInit, OnDestroy {
   private readonly tracker = inject(Tracker);
   private readonly changes = inject(ChangeDetectorRef);
   private readonly breaks = inject(BreakDeck);
+  private readonly hooks = inject(HookStore);
+  private readonly refill = inject(ListRefill);
+  private refilled: Subscription | null = null;
   private readonly ledger = inject(CostLedger);
 
   askingReset = false;
@@ -206,10 +213,25 @@ export class HomeViewComponent implements OnInit, OnDestroy {
     if (this.offerList && this.hasProfile && (this.hasKey || this.offline)) {
       void this.surprise();
     }
+    // En lista som skrivits i bakgrunden läggs fram när den kommer, och
+    // fattas det listor på rätt nivå börjar nästa skrivas nu.
+    this.refilled = this.refill.added.subscribe(() => {
+      if (!this.gone) {
+        this.deal();
+        this.changes.markForCheck();
+      }
+    });
+    this.refill.topUp(this.writing);
+  }
+
+  /** Om listor på rätt nivå skrivs i bakgrunden just nu. */
+  get refilling(): boolean {
+    return this.refill.busy;
   }
 
   ngOnDestroy(): void {
     this.gone = true;
+    this.refilled?.unsubscribe();
   }
 
   /** Öppnar panelen för en ny lista och rullar fram den. */
@@ -230,7 +252,7 @@ export class HomeViewComponent implements OnInit, OnDestroy {
 
   private cardFor(list: WordBlock | null): ChoiceCard {
     // Med en enda lista finns inget att bläddra till.
-    const several = this.library.blocks.length > 1;
+    const several = this.blocks.length > 1;
     return {
       kind: 'choice',
       label: list === null ? 'Ingen lista' : `Listan ${list.name}. Tryck för att köra.`,
@@ -286,7 +308,7 @@ export class HomeViewComponent implements OnInit, OnDestroy {
 
   /** Bläddrar ett steg i bunten, runt åt båda hållen. */
   private browse(step: 1 | -1): void {
-    const blocks = this.library.blocks;
+    const blocks = this.blocks;
     const at = blocks.findIndex((block) => block.id === this.list?.id);
     this.pickedId = blocks[(at + step + blocks.length) % blocks.length]?.id ?? null;
     this.deal();
@@ -294,11 +316,11 @@ export class HomeViewComponent implements OnInit, OnDestroy {
 
   /** Var i bunten listan ligger, räknat från ett. */
   get position(): number {
-    return this.library.blocks.findIndex((block) => block.id === this.list?.id) + 1;
+    return this.blocks.findIndex((block) => block.id === this.list?.id) + 1;
   }
 
   get count(): number {
-    return this.library.blocks.length;
+    return this.blocks.length;
   }
 
   /** De egna listorna, för den som vill ta bort en. */
@@ -314,16 +336,16 @@ export class HomeViewComponent implements OnInit, OnDestroy {
    */
   get list(): WordBlock | null {
     return (
-      this.library.byId(this.pickedId) ??
-      this.library.byId(this.engine.activeBlockId) ??
-      this.library.blocks.at(-1) ??
+      this.shownById(this.pickedId) ??
+      this.shownById(this.engine.activeBlockId) ??
+      this.blocks.at(-1) ??
       null
     );
   }
 
   /** Listorna med sitt läge. Räknas om vid varje ändringsdetektering. */
   get cards(): BlockCard[] {
-    return this.library.blocks.map((block) => ({
+    return this.blocks.map((block) => ({
       block,
       own: this.library.isOwn(block.id),
       mastered: this.engine.masteredCount(block.words),
@@ -359,7 +381,20 @@ export class HomeViewComponent implements OnInit, OnDestroy {
   }
 
   get hasBlocks(): boolean {
-    return this.library.blocks.length > 0;
+    return this.blocks.length > 0;
+  }
+
+  /**
+   * Listorna i bunten: alla utom de inbyggda som är för lätta när det finns en
+   * nyckel som kan skriva bättre. Se `services/list-refill.ts`.
+   */
+  get blocks(): readonly WordBlock[] {
+    return this.refill.shown();
+  }
+
+  /** En lista i bunten, eller `null` om den inte finns eller är dold. */
+  private shownById(id: string | null): WordBlock | null {
+    return this.blocks.find((block) => block.id === id) ?? null;
   }
 
   percent(card: BlockCard): number {
@@ -483,6 +518,13 @@ export class HomeViewComponent implements OnInit, OnDestroy {
     if (this.writeError === null && this.offerList && this.hasProfile) {
       void this.surprise();
     }
+    // Med en nyckel döljs de inbyggda listor som är för lätta. Börja skriva
+    // nya i deras ställe direkt.
+    if (this.writeError === null) {
+      this.refill.reset();
+      this.refill.topUp(this.writing);
+      this.deal();
+    }
   }
 
   forgetKey(): void {
@@ -492,6 +534,21 @@ export class HomeViewComponent implements OnInit, OnDestroy {
   /** Om det går att få en lista utan nyckel, ur banken. */
   get offline(): boolean {
     return this.writer.offline;
+  }
+
+  /**
+   * Om listan på bordet ligger långt under nivån startrundan och varven visat.
+   * Då säger startsidan det, och erbjuder en väg till en lista som passar.
+   */
+  get tooEasy(): boolean {
+    const list = this.list;
+    return !this.writing && list !== null && tooEasy(this.profiles.profile, this.library.aimOf(list));
+  }
+
+  /** Öppnar panelen där nyckeln klistras in. */
+  offerKey(): void {
+    this.tracker.log('tap', { on: 'too-easy', did: 'key' });
+    this.openMaker();
   }
 
   /** Om startrundan är gjord. Då kan appen välja tema själv. */
@@ -517,7 +574,10 @@ export class HomeViewComponent implements OnInit, OnDestroy {
 
   private nextWaitCard(): void {
     this.waitItem = this.breaks.peek();
-    this.waitCard = this.waitItem === null ? null : { kind: 'ask', text: this.waitItem.text };
+    this.waitCard =
+      this.waitItem === null
+        ? null
+        : { kind: 'ask', text: this.waitItem.text, why: true };
   }
 
   /** Låter appen välja temat, efter det startrundan sa. */
@@ -592,6 +652,7 @@ export class HomeViewComponent implements OnInit, OnDestroy {
       this.writing = false;
       this.waitCard = null;
       this.waitItem = null;
+      this.refill.topUp();
       // Ett `await` ligger emellan, så Angular har redan kört sin kontroll.
       this.changes.markForCheck();
     }
@@ -655,7 +716,10 @@ export class HomeViewComponent implements OnInit, OnDestroy {
     await this.engine.reset();
     this.profiles.clear();
     this.library.clearOwn();
+    this.library.clearDiscarded();
     this.breaks.forget();
+    this.hooks.clear();
+    this.refill.reset();
     this.pickedId = null;
     this.askingReset = false;
     this.restarted.emit();
@@ -670,6 +734,7 @@ const COST_ROWS: readonly [TaskName, string][] = [
   ['intro', 'Startfrågor'],
   ['followup', 'Följdfrågor'],
   ['break', 'Avbrott'],
+  ['hook', 'Minnesknep'],
 ];
 
 function failureText(error: unknown): string {

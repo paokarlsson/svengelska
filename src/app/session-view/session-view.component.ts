@@ -35,6 +35,8 @@ import { WordLibrary } from '../words/word-library';
 import { Tracker } from '../services/tracker';
 import { ProfileStore } from '../services/profile-store';
 import { BREAK_AT, BreakDeck } from '../services/break-deck';
+import { DueHook, HookStore } from '../services/hook-store';
+import { ListRefill } from '../services/list-refill';
 import { Break } from '../intro/breaks';
 import { skillOf, warmupFor } from '../intro/skill';
 
@@ -62,6 +64,8 @@ export class SessionViewComponent implements OnInit, OnDestroy {
   private readonly tracker = inject(Tracker);
   private readonly profiles = inject(ProfileStore);
   private readonly breaks = inject(BreakDeck);
+  private readonly hooks = inject(HookStore);
+  private readonly refill = inject(ListRefill);
 
   session!: TrainingSession;
   task: Task | null = null;
@@ -94,6 +98,14 @@ export class SessionViewComponent implements OnInit, OnDestroy {
   private breakItem: Break | null = null;
   /** Om varvet redan haft sitt avbrott. */
   private hadBreak = false;
+  /**
+   * Minnesknepet som väntar på att missen lämnat bordet, eller `null`. Se
+   * `services/hook-store.ts`.
+   */
+  private pendingHook: DueHook | null = null;
+  /** Minnesknepet som ligger på bordet, och kortet det ligger på. */
+  hook: DueHook | null = null;
+  hookCard: ChoiceCard | null = null;
 
   readonly roundWords = ROUND_WORDS;
   readonly calibrationCards = CALIBRATION_CARDS;
@@ -111,7 +123,7 @@ export class SessionViewComponent implements OnInit, OnDestroy {
     this.session = new TrainingSession(
       this.engine,
       this.library.words,
-      this.list.words,
+      this.library.playable(this.list),
       Math.random,
       Date.now(),
       warmupFor(this.profiles.profile) ?? undefined,
@@ -121,6 +133,10 @@ export class SessionViewComponent implements OnInit, OnDestroy {
     this.ending = null;
     this.breakItem = null;
     this.hadBreak = false;
+    this.pendingHook = null;
+    this.hook = null;
+    this.hookCard = null;
+    this.hooks.newRound();
     // Skrivs i bakgrunden nu, så att ett skrivet avbrott finns när varvet är
     // halvvägs. Utan nyckel gör det ingenting.
     this.breaks.refill();
@@ -191,6 +207,11 @@ export class SessionViewComponent implements OnInit, OnDestroy {
     const word = { pair: statement.pair, direction: statement.direction };
     const before = this.engine.statFor(word).box;
     const outcome = this.session.record(this.task, answer.response, answer.seconds);
+    // Ett envist ord får sitt minnesknep direkt efter missen. Inte på
+    // uppvärmningens prov: de mäter tempo, inte ord.
+    if (calibration === null && outcome !== null) {
+      this.pendingHook = this.hooks.after(statement, outcome, this.engine.statFor(word).recent);
+    }
     // Det vyn inte vet men loggen vill veta: vad motorn gjorde av svaret, och
     // hur lång tid det tog — i sekunder och som gånger kanalens golv, det mått
     // motorn dömer efter.
@@ -211,6 +232,48 @@ export class SessionViewComponent implements OnInit, OnDestroy {
 
   onCompleted(): void {
     this.breakItem = null;
+    if (this.pendingHook !== null) {
+      this.hook = this.pendingHook;
+      this.pendingHook = null;
+      this.task = null;
+      this.card = null;
+      this.hookCard = {
+        kind: 'choice',
+        label: `Minnesknep: ${this.hook.en}`,
+        affirm: 'Vidare',
+        deny: null,
+        unsure: null,
+      };
+      return;
+    }
+    this.advance();
+  }
+
+  /**
+   * Kortet kastades som omöjligt. Glosan försvinner ur biblioteket och ur
+   * varvet, åt båda hållen, och nästa kort läggs fram. Kortet var inget svar
+   * och räknas inte.
+   */
+  onDiscard(): void {
+    const task = this.task;
+    if (task === null || task.calibration !== null) {
+      return;
+    }
+    const { pair } = task.statement;
+    this.library.discard(pair);
+    this.session.discard(pair);
+    this.slots = Array.from({ length: this.session.target }, (_, index) => index);
+    this.tracker.log('discard', { key: wordKey(pair, 'en'), list: this.list.id });
+    this.advance();
+  }
+
+  /** Minnesknepet är läst. Det räknas inte i varvet; nästa kort är varvets. */
+  onHookDone(): void {
+    if (this.hook === null) {
+      return;
+    }
+    this.hook = null;
+    this.hookCard = null;
     this.advance();
   }
 
@@ -276,6 +339,8 @@ export class SessionViewComponent implements OnInit, OnDestroy {
     this.tracker.log('leave', { answered: this.session.answered, of: this.session.target });
     this.profiles.noteLeave(this.session.summary());
     void this.engine.flush();
+    // Listan är prövad nu. Fattas det oprövade, börjar nästa skrivas.
+    this.refill.topUp();
     this.exited.emit();
   }
 
@@ -302,7 +367,7 @@ export class SessionViewComponent implements OnInit, OnDestroy {
       this.breakItem = this.breaks.peek();
       if (this.breakItem !== null) {
         this.task = null;
-        this.card = { kind: 'ask', text: this.breakItem.text };
+        this.card = { kind: 'ask', text: this.breakItem.text, why: true };
         return;
       }
     }
@@ -331,6 +396,9 @@ export class SessionViewComponent implements OnInit, OnDestroy {
         face: 'mint',
       };
       void this.engine.flush();
+      // Listan är prövad nu. Fattas det oprövade, skrivs nästa medan
+      // slutkortet ligger framme.
+      this.refill.topUp();
     }
   }
 }

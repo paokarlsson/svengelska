@@ -27,6 +27,8 @@
  * modellen utan att låtsas något annat.
  */
 
+import { AreaId, isArea } from './areas';
+
 /** Åldern som ett spann. Ett år vore mer än appen behöver veta. */
 export type AgeBand = 'child' | 'teen' | 'adult';
 
@@ -54,8 +56,15 @@ const LEVEL_FROM_V1 = [0, 1, 2, 3, 4, 6] as const;
 export interface Note {
   text: string;
   answer: 'yes' | 'no' | 'unsure';
-  /** För ett avbrott: ordområdet ett ja öppnar. Se `breaks.ts`. */
+  /**
+   * För ett avbrott: vad ett ja öppnar — ordområdet på ett upplevelsekort, vad
+   * det säger om personen på ett personkort. Se `breaks.ts`.
+   */
   opens?: string;
+  /** För ett avbrott: området det hör till. Saknas på avbrott från före områdena. */
+  area?: AreaId;
+  /** `person` för ett personkort. */
+  kind?: 'person';
 }
 
 /** Så många avbrott profilen minns. Fler än så säger inte modellen något nytt. */
@@ -235,6 +244,12 @@ function readNotes(value: unknown): Note[] {
         const read: Note = { text: note.text.trim(), answer: note.answer };
         if (typeof note.opens === 'string' && note.opens.trim().length > 0) {
           read.opens = note.opens.trim();
+        }
+        if (isArea(note.area)) {
+          read.area = note.area;
+        }
+        if (note.kind === 'person') {
+          read.kind = 'person';
         }
         return read;
       })

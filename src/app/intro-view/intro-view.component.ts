@@ -334,7 +334,7 @@ export class IntroViewComponent implements OnInit, OnDestroy {
     this.card =
       this.current.kind === 'probe'
         ? { kind: 'trueFalse', statement: this.current.statement }
-        : { kind: 'ask', text: this.current.text };
+        : { kind: 'ask', text: this.current.text, why: this.current.phase === 'break' };
   }
 
   /**

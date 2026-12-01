@@ -29,7 +29,7 @@ import { Response } from '../training/word-state';
 import { Statement } from '../words/distractors';
 import { WordPair } from '../words/word-catalog';
 import { Random, shuffle } from '../words/shuffle';
-import { breakNote, nextBreak } from './breaks';
+import { AreaId, Break, breakNote, nextBreak } from './breaks';
 import { TRAITS, saidOf } from './personality';
 import { AgeBand, Note, Profile, Said, TraitId } from './profile';
 
@@ -48,8 +48,11 @@ export type IntroCard =
       phase: 'about' | 'you' | 'how' | 'break';
       id: string;
       text: string;
-      /** För ett avbrott: ordområdet ett ja öppnar. */
+      /** För ett avbrott: vad ett ja öppnar. Se `breaks.ts`. */
       opens?: string;
+      /** För ett avbrott: området, och om det är ett personkort. */
+      area?: AreaId;
+      person?: boolean;
       /** För ett drag skrivet av Claude: vad «sant» betyder för draget. */
       keyed?: 1 | -1;
     }
@@ -383,10 +386,23 @@ export class IntroRun {
     } else if (card.phase === 'about') {
       this.answerAbout(card.id, response);
     } else if (card.phase === 'break') {
-      this.breakNotes.push(breakNote({ text: card.text, opens: card.opens ?? '' }, response));
+      const item: Break = { text: card.text, opens: card.opens ?? '' };
+      if (card.area !== undefined) {
+        item.area = card.area;
+      }
+      if (card.person === true) {
+        item.kind = 'person';
+      }
+      this.breakNotes.push(breakNote(item, response));
       // Ett område som öppnats är ett intresse. För det Claude skrivit är det
-      // det enda som finns: de fasta intressena frågas då inte.
-      if (response === 'affirm' && card.opens !== undefined && !this.interests.includes(card.opens)) {
+      // det enda som finns: de fasta intressena frågas då inte. Ett personkort
+      // öppnar inget ämne utan säger något om personen, och blir inget intresse.
+      if (
+        response === 'affirm' &&
+        card.person !== true &&
+        card.opens !== undefined &&
+        !this.interests.includes(card.opens)
+      ) {
         this.interests.push(card.opens);
       }
     } else if (card.phase === 'how') {
@@ -568,7 +584,15 @@ export class IntroRun {
     }
     const item = nextBreak(this.breakNotes, this.age, this.random);
     if (item !== null) {
-      this.breakCard.push({ kind: 'ask', phase: 'break', id: 'break', text: item.text, opens: item.opens });
+      this.breakCard.push({
+        kind: 'ask',
+        phase: 'break',
+        id: 'break',
+        text: item.text,
+        opens: item.opens,
+        area: item.area,
+        person: item.kind === 'person',
+      });
     }
   }
 

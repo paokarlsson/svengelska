@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Profile, RoundNote, TOP_LEVEL, emptyProfile } from './profile';
-import { MIN_ANSWERED, describeSkill, moved, sayLevel, skillOf, warmupFor } from './skill';
+import { MIN_ANSWERED, describeSkill, moved, sayLevel, skillOf, lagom, outgrown, tooEasy, warmupFor } from './skill';
 import { wordsOnStep } from './intro-run';
 
 const round = (aim: number, hits: number, answered = 20): RoundNote => ({ list: 'l', aim, answered, hits });
@@ -88,5 +88,59 @@ describe('warmupFor', () => {
   it('ger mätstickan för den som inte gjort provet', () => {
     expect(warmupFor(null)).toBeNull();
     expect(warmupFor(profile(null))).toBeNull();
+  });
+});
+
+describe('tooEasy', () => {
+  const at = (level: number) => ({ ...emptyProfile(), level });
+
+  // En vuxen som klarade «although» ska inte tyst få lågstadiets «sunny».
+  it('säger till när listan ligger två steg eller mer under nivån', () => {
+    expect(tooEasy(at(5), 1)).toBe(true);
+    expect(tooEasy(at(3), 1)).toBe(true);
+    expect(tooEasy(at(2), 1)).toBe(false);
+    expect(tooEasy(at(1), 1)).toBe(false);
+  });
+
+  it('säger inget när nivån eller listans nivå är okänd', () => {
+    expect(tooEasy(null, 1)).toBe(false);
+    expect(tooEasy(emptyProfile(), 1)).toBe(false);
+    expect(tooEasy(at(5), null)).toBe(false);
+  });
+});
+
+describe('outgrown', () => {
+  const adult = { ...emptyProfile(), age: 'adult' as const, level: 5 };
+
+  it('döljer en inbyggd lista som är för lätt, men bara med nyckel', () => {
+    expect(outgrown(adult, 1, true, true)).toBe(true);
+    expect(outgrown(adult, 1, true, false)).toBe(false);
+  });
+
+  // En egen lista har någon bett om. Den står kvar.
+  it('döljer aldrig en egen lista', () => {
+    expect(outgrown(adult, 1, false, true)).toBe(false);
+  });
+
+  it('döljer inget som passar nivån', () => {
+    expect(outgrown({ ...emptyProfile(), level: 2 }, 1, true, true)).toBe(false);
+  });
+});
+
+describe('lagom', () => {
+  const at = (level: number) => ({ ...emptyProfile(), level });
+
+  it('godtar listor nära nivån, och inte två steg ifrån', () => {
+    expect(lagom(at(4), 4)).toBe(true);
+    expect(lagom(at(4), 3)).toBe(true);
+    expect(lagom(at(4), 5)).toBe(true);
+    expect(lagom(at(4), 2)).toBe(false);
+    expect(lagom(at(4), 6)).toBe(false);
+  });
+
+  it('räknar okänd nivå som lagom', () => {
+    expect(lagom(null, 1)).toBe(true);
+    expect(lagom(at(4), null)).toBe(true);
+    expect(lagom(emptyProfile(), 1)).toBe(true);
   });
 });

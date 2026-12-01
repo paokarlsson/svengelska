@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { SEEDS } from '../intro/breaks';
+import { SEEDS, breakNote } from '../intro/breaks';
 import { emptyProfile } from '../intro/profile';
 import { readBank } from '../offline/offline-bank';
 import { ApiKeyStore } from './api-key-store';
@@ -46,7 +46,9 @@ describe('BreakDeck', () => {
     expect(SEEDS.map((seed) => seed.text)).toContain(item.text);
 
     deck.answer(item, 'affirm');
-    expect(profiles.profile!.breaks).toEqual([{ text: item.text, answer: 'yes', opens: item.opens }]);
+    expect(profiles.profile!.breaks).toEqual([breakNote(item, 'affirm')]);
+    // Brett först: ett tomt minne ger ett personkort.
+    expect(item.kind).toBe('person');
     expect(sent).toHaveLength(0);
   });
 
@@ -57,6 +59,7 @@ describe('BreakDeck', () => {
     await settle();
 
     expect(sent[0]).toContain('resor');
+    expect(sent[0]).toContain('Planen');
     expect(deck.peek()).toEqual({ text: 'Jag har sett en val', opens: 'havet' });
     deck.answer(deck.peek()!, 'deny');
     expect(deck.peek()?.text).toBe('Jag kan jonglera');

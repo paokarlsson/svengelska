@@ -52,7 +52,8 @@ varvet är slut.
 | `src/app/services/api-key-store.ts`, `list-store.ts`, `profile-store.ts` | Var nyckeln, de egna listorna och profilen ligger |
 | `src/app/intro/` | Startrundan: korten som lär känna den som övar, och profilen de blir |
 | `src/app/intro/skill.ts`, `personality.ts` | Nivån och personligheten som de spåras: startrundan först, varven sedan |
-| `src/app/intro/breaks.ts`, `services/break-deck.ts` | Avbrotten: något helt annat mitt bland orden, och vad som byggs vidare på dem |
+| `src/app/intro/breaks.ts`, `intro/areas.ts`, `services/break-deck.ts` | Avbrotten: något helt annat mitt bland orden, områdena de sprids över, och vad som byggs vidare på dem |
+| `src/app/words/memory-hook.ts`, `services/hook-store.ts` | Minnesknepen: när ett ord är envist, och meningen som ska få det att fastna |
 | `src/app/intro/intro-writing.ts`, `services/intro-writer.ts` | Startrundans påståenden skrivna av Claude, när det finns en nyckel |
 | `src/app/words/practice-summary.ts` | Hur övningen gått — svåra ord, ord som sitter, tidsåtgång — som Claude får läsa det |
 | `src/app/services/ai.ts` | Varje anrop till Claude, och loggen av det |
@@ -84,6 +85,7 @@ varvet är slut.
 | `src/manifest.webmanifest`, `src/sw.js` | Det som gör appen installerbar, och service workern som låter den starta utan nät |
 | `docs/nerskalad.md` | Den nerskalade grenen: vad som göms, vad som tillkommer, var planen fick ge sig |
 | `docs/plan.md` | Appen som helhet: vad som är avgjort, vad som är öppet, vilka konstanter som är gissningar |
+| `docs/ai.md` | Var Claude används, vilken modell som gör vad, och vad som blev av förslaget om personkort och minnesknep |
 
 ## Orden
 
@@ -209,13 +211,52 @@ en nyckel kom med länken, aldrig vilken. `#key=` är bättre än `?key=`: det s
 står efter `#` skickas aldrig till servern och hamnar inte i GitHub Pages
 loggar.
 
+### En lista som är för lätt
+
+Ligger listan på startsidan två trappsteg eller mer under nivån
+(`tooEasy()` i `intro/skill.ts`) säger startsidan det under kortet. Utan nyckel
+är det vad en vuxen som klarade `although` i startrundan annars möter tyst:
+byggets lågstadielistor. Då står det att listorna är gjorda för lågstadiet och
+att en nyckel ger listor på rätt nivå, med en knapp till nyckeln. Med nyckel,
+eller med listor i banken, är knappen «Välj en lista på min nivå».
+
+**Med nyckel finns det alltid listor att börja på**
+(`services/list-refill.ts`). Appen ser till att det finns minst tre oprövade
+listor på lagom nivå — inget ord sett, och listans nivå högst ett steg från
+elevens (`lagom()`). När någon börjar på en skrivs en ny i bakgrunden, medan
+hen övar. Inbyggda listor som är för lätta döljs samtidigt (`outgrown()`);
+för den vars nivå de passar räknas de som oprövade som vilka andra som helst.
+Temat väljer Claude ur profilen, som vid «Välj åt mig», och redan tagna teman,
+ord och kastade kort undviks. Påfyllningen slutar efter ett fel tills sidan
+laddas om — en felaktig nyckel ska inte ge ett nytt anrop varje gång
+startsidan visas. Egna listor döljs aldrig, och orden i de dolda försvinner
+inte ur repetitionen. Loggen visar det som `list.fill`, `list.filled` och
+`list.fill.failed`.
+
+### Ta bort ett omöjligt kort
+
+I hörnet på varje gloskort sitter tre små prickar. Ett tryck fäller ut en meny
+med «Ta bort kort». Ett kort kan vara omöjligt av skäl som inte är elevens: en
+översättning som är fel, ett felsvar som också är rätt. Två tryck — prickarna,
+sedan «Ta bort kort» — och glosan försvinner åt båda hållen: ur varvet, ur repetitionen och ur listan nya ord
+hämtas ur. Svar som redan getts står kvar. De kastade ligger under en egen
+nyckel, `svengelska-discarded`, skickas med när Claude skriver nästa lista så
+att de inte kommer tillbaka, och «Börja om» tar dem. Loggen visar `discard`.
+
 ### Vad Claude kostar
 
 Under Inställningar står vad Claude kostat med nyckeln, i dollar: totalt, antal
-anrop och tokens, och per uppdrag — listor, startfrågor, följdfrågor, avbrott —
-med snittet per anrop. Varje svar från Anthropic säger hur många tokens det
-kostade (tänkandet räknas som ut-tokens), och `services/ai-cost.ts` räknar det
-gånger listpriset: 4 $ per miljon tokens in och 20 $ ut för Claude Opus 5.5.
+anrop och tokens, och per uppdrag — listor, startfrågor, följdfrågor, avbrott,
+minnesknep — med snittet per anrop. Varje svar från Anthropic säger hur många
+tokens det kostade (tänkandet räknas som ut-tokens), och `services/ai-cost.ts`
+räknar det gånger listpriset: 4 $ per miljon tokens in och 20 $ ut för Claude
+Opus 5.5, 0,10 $ och 0,50 $ för Claude Haiku 5.5.
+
+Listor och följdfrågor skrivs av Opus, som tänker efter. Startfrågor, avbrott
+och minnesknep är korta och skrivs medan någon sveper, och går till Haiku —
+snabbare och en bråkdel av priset (`claude-call.ts`). Haiku har ingen reserv om
+den avböjer, men ett avböjt avbrott blir ett frö och ett avböjt minnesknep blir
+inget knep.
 Även ett svar som inte gick att använda räknas, för det kostade lika mycket.
 
 Det är en uppskattning och säger det: priserna står i en tabell som får rättas
@@ -282,7 +323,26 @@ medan en lista skrivs — väntan är femton, tjugo sekunder, och loggen visade 
 gå åt till att trycka på en avstängd knapp. Det räknas inte i
 varvet, rör inte sviten och mäts inte.
 
-Knasigt får det vara, men aldrig meningslöst. Varje avbrott finns för att ett ja
+Det finns två sorter. Ett **personkort** — `Jag gör gärna saker med händerna`,
+`Jag är oftast ute på helgerna` — säger något om personen: vilken värld exempel
+och minnesknep ska komma ur. De är skrivna som vanor och inte som omdömen om
+sig själv, för `Jag älskar naturen` säger nästan alla ja till. Personkorten är
+inte personligheten nedan: dragen säger *hur* en lista byggs, personkorten
+*vad* exemplen handlar om. Under varje avbrott står en tyst knapp, «Varför
+frågar appen?», som fäller upp en mening om vad svaret används till — ett kort
+om en själv mitt bland glosorna kan annars kännas som en konstig fråga. Ett
+**upplevelsekort** — resten av det här avsnittet —
+öppnar ett ämne.
+
+Varje avbrott hör till ett av tolv områden — ute, sport, musik, skapa, djur,
+mat, spel, vänner, drömmar, resor, teknik, hemma (`intro/areas.ts`) — och
+vilket som kommer härnäst avgörs i kod, inte av Claude: området som frågats
+minst, personkortet först (brett) och upplevelsekorten efter (djupare). Ett ja
+på ett personkort grävs i direkt; ett nej skjuter området bakåt. Skriver Claude
+avbrotten får den en plan — område och sort för varje kort — och skriver bara
+texten.
+
+Knasigt får det vara, men aldrig meningslöst. Varje upplevelsekort finns för att ett ja
 *öppnar* ett ordområde: `Jag har klappat en ko` öppnar bondgården, `Jag har lagat
 något trasigt med tejp` verktygslådan. Området står på varje frö, följer med
 svaret in i profilen och står bredvid svaret när en lista skrivs. Ett avbrott
@@ -302,6 +362,22 @@ byggs vidare på på två sätt:
   ta temat ur ett oväntat ja när den väljer själv.
 
 Utan profil visas inga avbrott: det finns då inget att bygga vidare på dem i.
+
+### Minnesknep
+
+Ett ord som gått fel eller fått «vet ej» två gånger bland de senaste fem är
+envist. Då skriver Claude, i bakgrunden, en kort och lite knasig mening där
+ordet används — `The cow, although tired, kept walking.` — med svenskan under.
+Meningen tar sin värld ur personkorten och sin ton ur åldern, och har eleven
+förväxlat ordet med ett annat ska meningen göra skillnaden tydlig. Missar
+ordet igen visas kroken på ett eget kort direkt efter missen, en gång per varv
+och bara så länge ordet är envist.
+
+Koden avgör när (`words/memory-hook.ts`), Claude skriver vad, och koden
+kastar en mening som inte innehåller ordet. Krokarna ligger under en egen
+nyckel, `svengelska-hooks`, och «Börja om» tar dem. Utan nyckel skrivs inga.
+Varje visad krok loggas (`hook.shown`) med hur många gånger den visats, så att
+det går att se om ordet sitter bättre efteråt.
 
 ### Nivån och personligheten spåras
 
@@ -499,6 +575,7 @@ den svarade. Nyckeln står aldrig i någon av dem.
 Varje besvarat ord loggas med tiden i sekunder (`s`), kanalens golv (`floor`)
 och kvoten mellan dem (`pace`) — det mått motorn dömer efter.
 | `break`, `break.got`, `break.failed` | Ett avbrott och svaret på det, och avbrotten Claude skrev |
+| `hook.got`, `hook.failed`, `hook.shown` | Minnesknepen Claude skrev, och varje gång ett visades |
 | `visible`, `error`, `setting`, `export`, `track` | Det som förklarar resten |
 
 Ett drag som släpps halvvägs loggas som ett drag utan svar, och ett tryck på

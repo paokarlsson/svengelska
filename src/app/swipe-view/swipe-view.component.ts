@@ -35,6 +35,7 @@ import {
   OnChanges,
   OnDestroy,
   Output,
+  ElementRef,
   ViewChild,
   inject,
 } from '@angular/core';
@@ -55,7 +56,16 @@ import { Response } from '../training/word-state';
 export type SwipeCard =
   | { kind: 'trueFalse'; statement: Statement }
   | { kind: 'recall'; word: DirectedWord }
-  | { kind: 'ask'; text: string }
+  | {
+      kind: 'ask';
+      text: string;
+      /**
+       * Om kortet ska kunna förklara sig. Sätts på avbrotten — «Jag är oftast
+       * ute på helgerna», «Jag har klappat en ko» — som annars kan kännas som
+       * en konstig fråga mitt bland glosorna. Se `intro/breaks.ts`.
+       */
+      why?: boolean;
+    }
   | ChoiceCard;
 
 /**
@@ -192,10 +202,23 @@ export class SwipeViewComponent implements OnChanges, OnDestroy {
    */
   @Output() readonly tapped = new EventEmitter<void>();
 
+  /**
+   * Om kortet går att kasta. Sätts av den som lägger fram ett gloskort som
+   * räknas — inte på uppvärmningens prov, som inte är övning.
+   */
+  @Input() discardable = false;
+  /** Kortet kastades som omöjligt. Det är inget svar; den som lade fram det tar nästa. */
+  @Output() readonly discarded = new EventEmitter<void>();
+
   @ViewChild(CdkDrag) private drag?: CdkDrag;
+  @ViewChild('face') private face?: ElementRef<HTMLElement>;
 
   /** `asking` för frågan, `revealed` när facit ligger uppe i återkalla. */
   phase: 'asking' | 'revealed' = 'asking';
+  /** Om förklaringen under ett avbrott är uppfälld. */
+  explaining = false;
+  /** Om menyn i kortets hörn är utfälld. */
+  menuOpen = false;
 
   /** -1 helt åt vänster, 0 i vila, +1 helt åt höger. */
   progress = 0;
@@ -239,6 +262,42 @@ export class SwipeViewComponent implements OnChanges, OnDestroy {
   private dragEndedAt = 0;
   private verdictTimer: ReturnType<typeof setTimeout> | null = null;
 
+  /** Om kortet kan kastas just nu: ett gloskort som inte är på väg ut. */
+  get canDiscard(): boolean {
+    return this.discardable && this.card.kind === 'trueFalse' && this.leaving === null;
+  }
+
+  /** Fäller ut menyn i kortets hörn, eller fäller ihop den. */
+  toggleMenu(): void {
+    this.menuOpen = !this.menuOpen;
+    this.tracker.log('tap', { on: 'card-menu', open: this.menuOpen });
+  }
+
+  /** Tar bort kortet. Vad det betyder för varvet avgör den som lade fram det. */
+  confirmDiscard(): void {
+    this.menuOpen = false;
+    this.tracker.log('tap', { on: 'discard', did: 'discard' });
+    this.discarded.emit();
+  }
+
+  /** Om kortet går att få förklarat. */
+  get explainable(): boolean {
+    return this.card.kind === 'ask' && this.card.why === true;
+  }
+
+  /**
+   * Fäller upp förklaringen under ett avbrott. Svarar inte och rör inte
+   * kortet — den som läst kan svepa som vanligt, eller hoppa över.
+   *
+   * Knappen försvinner när texten fälls upp, och fokus med den. Det läggs
+   * tillbaka på kortet, så att piltangenterna svarar direkt igen.
+   */
+  explain(): void {
+    this.explaining = true;
+    this.tracker.log('tap', { on: 'why' });
+    this.face?.nativeElement.focus();
+  }
+
   /**
    * Nytt kort på bordet.
    *
@@ -253,6 +312,8 @@ export class SwipeViewComponent implements OnChanges, OnDestroy {
     this.nudging = null;
     this.wobbling = false;
     this.phase = 'asking';
+    this.explaining = false;
+    this.menuOpen = false;
     this.progress = 0;
     this.down = 0;
     this.leaving = null;
@@ -728,7 +789,7 @@ function describeCard(card: SwipeCard): Record<string, unknown> {
     return { kind: 'word', asked, shown, truthy, dir: direction };
   }
   if (card.kind === 'ask') {
-    return { kind: 'ask', text: card.text };
+    return card.why === true ? { kind: 'ask', text: card.text, why: true } : { kind: 'ask', text: card.text };
   }
   if (card.kind === 'choice') {
     return { kind: 'choice', label: card.label, right: card.affirm, left: card.deny, down: card.unsure };

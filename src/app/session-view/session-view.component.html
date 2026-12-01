@@ -62,8 +62,22 @@
             </p>
             }
         </app-swipe-view>
+        } @else if (hookCard; as knot) {
+        <!-- Ett minnesknep efter en miss. Det enda hållet är vidare. -->
+        <app-swipe-view [card]="knot" (completed)="onHookDone()" (tapped)="onHookDone()">
+            @if (hook; as told) {
+            <span class="face-label">Minnesknep</span>
+            <p class="face-hook" lang="en">{{told.en}}</p>
+            <p class="face-text">{{told.sv}}</p>
+            }
+        </app-swipe-view>
         } @else if (card; as swipe) {
-        <app-swipe-view [card]="swipe" (answered)="onAnswer($event)" (completed)="onCompleted()" />
+        <app-swipe-view
+            [card]="swipe"
+            [discardable]="task !== null && task.calibration === null"
+            (answered)="onAnswer($event)"
+            (completed)="onCompleted()"
+            (discarded)="onDiscard()" />
         }
     </div>
 

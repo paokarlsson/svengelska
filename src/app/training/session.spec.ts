@@ -317,4 +317,33 @@ describe('TrainingSession', () => {
     expect(session.words).toBe(3);
     expect(session.short).toBe(true);
   });
+
+  // Ett omöjligt kort kastas ur varvet åt båda hållen, och varvet lovar färre.
+  it('kastar en glosa ur varvet, åt båda hållen', () => {
+    const session = round();
+    while (session.nextTask()?.calibration !== null) {
+      session.record(session.nextTask()!, 'affirm', 1);
+    }
+    const first = session.nextTask()!;
+    const target = session.target;
+    session.discard(first.statement.pair);
+    expect(session.target).toBe(target - 2);
+    const rest = play(session, 'unsure');
+    expect(rest.some((task) => pairKey(task.statement.pair) === pairKey(first.statement.pair))).toBe(false);
+  });
+
+  it('kastar också ett kort som väntar på sin andra chans', () => {
+    const session = round();
+    let missed: Task | null = null;
+    for (let guard = 0; guard < 100 && missed === null; guard++) {
+      const task = session.nextTask()!;
+      session.record(task, task.calibration === null ? 'unsure' : 'affirm', 1);
+      if (task.calibration === null) {
+        missed = task;
+      }
+    }
+    session.discard(missed!.statement.pair);
+    const rest = play(session, 'affirm');
+    expect(rest.some((task) => pairKey(task.statement.pair) === pairKey(missed!.statement.pair))).toBe(false);
+  });
 });

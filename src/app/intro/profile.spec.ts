@@ -80,6 +80,23 @@ describe('readProfile', () => {
   });
 });
 
+describe('avbrottens område och sort', () => {
+  it('behåller ett känt område och personkort, och släpper resten', () => {
+    const profile = readProfile({
+      version: 2,
+      interests: [],
+      breaks: [
+        { text: 'a', answer: 'yes', opens: 'x', area: 'music', kind: 'person' },
+        { text: 'b', answer: 'no', area: 'space', kind: 'alien' },
+      ],
+    });
+    expect(profile.breaks).toEqual([
+      { text: 'a', answer: 'yes', opens: 'x', area: 'music', kind: 'person' },
+      { text: 'b', answer: 'no' },
+    ]);
+  });
+});
+
 describe('saysSomething', () => {
   it('är falskt för den som hoppade över allt', () => {
     expect(saysSomething(emptyProfile())).toBe(false);

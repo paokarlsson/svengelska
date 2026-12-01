@@ -11,7 +11,7 @@
  * finns något att bygga vidare på dem i.
  */
 import { Injectable, inject } from '@angular/core';
-import { Break, SEEDS, breakNote, breaksFromReply, followUpOf, nextBreak } from '../intro/breaks';
+import { Break, SEEDS, breakNote, breakPlan, breaksFromReply, describePlan, followUpOf, nextBreak } from '../intro/breaks';
 import { BREAKS_KEPT, Note, Profile } from '../intro/profile';
 import { Response } from '../training/word-state';
 import { describeLearner } from '../words/generated-list';
@@ -33,9 +33,10 @@ export const BREAK_AT = 0.5;
  * Avbrotten listas för sig även om `describeLearner` också nämner dem, för här
  * står även «vet ej» med — det är ett avbrott som inte ska frågas igen.
  */
-export function breakRequestText(profile: Profile): string {
+export function breakRequestText(profile: Profile, random: () => number = Math.random): string {
   const parts = [describeLearner(profile) ?? 'Appen vet ingenting om eleven än.'];
   const asked = profile.breaks ?? [];
+  parts.push(`Planen — skriv ett avbrott per rad, i den här ordningen:\n${describePlan(breakPlan(asked, random), asked)}`);
   if (asked.length > 0) {
     parts.push(`Avbrott eleven redan fått — fråga inte om dem igen:\n${asked.map((note) => `- ${note.text}`).join('\n')}`);
   }

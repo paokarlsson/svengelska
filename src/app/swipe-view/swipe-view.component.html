@@ -8,7 +8,7 @@
             [cdkDragDisabled]="locked || thinking" [class.is-instant]="instant"
             (cdkDragMoved)="dragMoved($event)" (cdkDragEnded)="dragEnd($event)">
 
-            <div class="game-card"
+            <div #face class="game-card"
                 [class.game-card--mint]="mint"
                 [class.game-card--face]="choosing"
                 [class.game-card--leaving-right]="leaving === 'right'"
@@ -26,6 +26,31 @@
                 <span class="stamp stamp--affirm" [style.opacity]="strength(1)">{{affirmStamp}}</span>
                 <span class="stamp stamp--deny" [style.opacity]="strength(-1)">{{denyStamp}}</span>
                 <span class="stamp stamp--unsure" [style.opacity]="down">{{unsureStamp}}</span>
+
+                @if (canDiscard) {
+                <!-- Ett omöjligt kort — fel översättning, ett felsvar som också är
+                     rätt — går att ta bort. Tre prickar i hörnet och en meny, så
+                     att det tar två tryck och ingen plats. Trycken stannar här:
+                     de ska varken dra kortet eller svara på det. -->
+                <div class="card-menu"
+                    (pointerdown)="$event.stopPropagation()"
+                    (mousedown)="$event.stopPropagation()"
+                    (touchstart)="$event.stopPropagation()"
+                    (click)="$event.stopPropagation()"
+                    (keydown)="$event.stopPropagation()">
+                    <button type="button" class="card-menu-btn" aria-label="Mer om kortet"
+                        aria-haspopup="menu" [attr.aria-expanded]="menuOpen" (click)="toggleMenu()">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" />
+                        </svg>
+                    </button>
+                    @if (menuOpen) {
+                    <div class="card-menu-list" role="menu">
+                        <button type="button" role="menuitem" (click)="confirmDiscard()">Ta bort kort</button>
+                    </div>
+                    }
+                </div>
+                }
 
                 @if (choosing) {
                 <!-- Ett vägval: innehållet äger den som lade fram kortet. -->
@@ -45,6 +70,25 @@
             </div>
         </div>
     </div>
+
+    @if (explainable) {
+    <!-- Ett avbrott kan kännas som en konstig fråga mitt bland glosorna. Det
+         får förklara sig, men bara för den som frågar. -->
+    <div class="why">
+        @if (explaining) {
+        <p class="why-text">
+            Appen vill lära känna dig lite, så att orden, exemplen och minnesknepen
+            handlar om sådant du känner igen dig i. Det är inget prov: det finns
+            inget fel svar, och du kan alltid hoppa över.
+        </p>
+        } @else {
+        <button type="button" class="why-btn" (click)="explain()">
+            <span class="why-icon" aria-hidden="true">i</span>
+            Varför frågar appen?
+        </button>
+        }
+    </div>
+    }
 
     <p class="verdict" role="status" aria-live="polite">
         @if (verdict; as said) {
