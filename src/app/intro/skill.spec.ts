@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Profile, RoundNote, TOP_LEVEL, emptyProfile } from './profile';
-import { MIN_ANSWERED, describeSkill, moved, sayLevel, skillOf, outgrown, tooEasy, warmupFor } from './skill';
+import { MIN_ANSWERED, describeSkill, moved, sayLevel, skillOf, lagom, outgrown, tooEasy, warmupFor } from './skill';
 import { wordsOnStep } from './intro-run';
 
 const round = (aim: number, hits: number, answered = 20): RoundNote => ({ list: 'l', aim, answered, hits });
@@ -124,5 +124,23 @@ describe('outgrown', () => {
 
   it('döljer inget som passar nivån', () => {
     expect(outgrown({ ...emptyProfile(), level: 2 }, 1, true, true)).toBe(false);
+  });
+});
+
+describe('lagom', () => {
+  const at = (level: number) => ({ ...emptyProfile(), level });
+
+  it('godtar listor nära nivån, och inte två steg ifrån', () => {
+    expect(lagom(at(4), 4)).toBe(true);
+    expect(lagom(at(4), 3)).toBe(true);
+    expect(lagom(at(4), 5)).toBe(true);
+    expect(lagom(at(4), 2)).toBe(false);
+    expect(lagom(at(4), 6)).toBe(false);
+  });
+
+  it('räknar okänd nivå som lagom', () => {
+    expect(lagom(null, 1)).toBe(true);
+    expect(lagom(at(4), null)).toBe(true);
+    expect(lagom(emptyProfile(), 1)).toBe(true);
   });
 });

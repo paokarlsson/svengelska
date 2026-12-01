@@ -65,6 +65,22 @@
     </div>
     }
 
+    @if (canDiscard) {
+    <!-- Ett omöjligt kort — fel översättning, ett felsvar som också är rätt —
+         går att kasta. Två tryck, så att det inte händer av misstag. -->
+    <div class="why">
+        @if (discarding) {
+        <p class="why-text">Kasta kortet? Ordet kommer inte tillbaka.</p>
+        <div class="discard-choice">
+            <button type="button" class="why-btn" (click)="keepCard()">Behåll</button>
+            <button type="button" class="why-btn why-btn--strong" (click)="confirmDiscard()">Kasta</button>
+        </div>
+        } @else {
+        <button type="button" class="why-btn" (click)="askDiscard()">Kasta kortet</button>
+        }
+    </div>
+    }
+
     <p class="verdict" role="status" aria-live="polite">
         @if (verdict; as said) {
         <span class="said" [class.said--wrong]="said.tone === 'wrong'"

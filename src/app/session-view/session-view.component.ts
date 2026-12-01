@@ -36,6 +36,7 @@ import { Tracker } from '../services/tracker';
 import { ProfileStore } from '../services/profile-store';
 import { BREAK_AT, BreakDeck } from '../services/break-deck';
 import { DueHook, HookStore } from '../services/hook-store';
+import { ListRefill } from '../services/list-refill';
 import { Break } from '../intro/breaks';
 import { skillOf, warmupFor } from '../intro/skill';
 
@@ -64,6 +65,7 @@ export class SessionViewComponent implements OnInit, OnDestroy {
   private readonly profiles = inject(ProfileStore);
   private readonly breaks = inject(BreakDeck);
   private readonly hooks = inject(HookStore);
+  private readonly refill = inject(ListRefill);
 
   session!: TrainingSession;
   task: Task | null = null;
@@ -121,7 +123,7 @@ export class SessionViewComponent implements OnInit, OnDestroy {
     this.session = new TrainingSession(
       this.engine,
       this.library.words,
-      this.list.words,
+      this.library.playable(this.list),
       Math.random,
       Date.now(),
       warmupFor(this.profiles.profile) ?? undefined,
@@ -247,6 +249,24 @@ export class SessionViewComponent implements OnInit, OnDestroy {
     this.advance();
   }
 
+  /**
+   * Kortet kastades som omöjligt. Glosan försvinner ur biblioteket och ur
+   * varvet, åt båda hållen, och nästa kort läggs fram. Kortet var inget svar
+   * och räknas inte.
+   */
+  onDiscard(): void {
+    const task = this.task;
+    if (task === null || task.calibration !== null) {
+      return;
+    }
+    const { pair } = task.statement;
+    this.library.discard(pair);
+    this.session.discard(pair);
+    this.slots = Array.from({ length: this.session.target }, (_, index) => index);
+    this.tracker.log('discard', { key: wordKey(pair, 'en'), list: this.list.id });
+    this.advance();
+  }
+
   /** Minnesknepet är läst. Det räknas inte i varvet; nästa kort är varvets. */
   onHookDone(): void {
     if (this.hook === null) {
@@ -319,6 +339,8 @@ export class SessionViewComponent implements OnInit, OnDestroy {
     this.tracker.log('leave', { answered: this.session.answered, of: this.session.target });
     this.profiles.noteLeave(this.session.summary());
     void this.engine.flush();
+    // Listan är prövad nu. Fattas det oprövade, börjar nästa skrivas.
+    this.refill.topUp();
     this.exited.emit();
   }
 
@@ -374,6 +396,9 @@ export class SessionViewComponent implements OnInit, OnDestroy {
         face: 'mint',
       };
       void this.engine.flush();
+      // Listan är prövad nu. Fattas det oprövade, skrivs nästa medan
+      // slutkortet ligger framme.
+      this.refill.topUp();
     }
   }
 }

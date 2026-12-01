@@ -92,8 +92,11 @@ export class TrainingSession {
   private readonly unseen = new Set<string>();
   private readonly freshTally = { answered: 0, hits: 0 };
 
-  /** Kort varvet lovade. Ett fält och ingen längd: köerna töms medan de spelas. */
-  private readonly size: number;
+  /**
+   * Kort varvet lovade. Ett fält och ingen längd: köerna töms medan de spelas.
+   * Krymper bara när ett kort kastas — se `discard()`.
+   */
+  private size: number;
 
   private answers = 0;
   private run = 0;
@@ -170,7 +173,9 @@ export class TrainingSession {
 
   /** Ord i varvet. Noll betyder att ingenting var moget och inget nytt fanns. */
   get words(): number {
-    return this.size / 2;
+    // Uppåt: ett ord vars ena håll kastats efter att det andra besvarats var
+    // ändå med i varvet.
+    return Math.ceil(this.size / 2);
   }
 
   /** Om varvet blev kortare än det ska vara — då finns inte mer att öva nu. */
@@ -253,6 +258,30 @@ export class TrainingSession {
       this.queueRetry(word);
     }
     return outcome;
+  }
+
+  /**
+   * Kastar en glosa ur varvet, åt båda hållen: kort som inte visats än, och kort
+   * som väntar på sin andra chans. Varvet lovar då så många färre kort — ett
+   * kastat kort är inget kort som återstår.
+   *
+   * Svaren som redan getts står kvar. De var svar, och mätningen av dem ändras
+   * inte av att ordet visade sig vara omöjligt.
+   */
+  discard(pair: WordPair): void {
+    const gone = pairKey(pair);
+    const before = this.cards.length;
+    for (let i = this.cards.length - 1; i >= 0; i--) {
+      if (pairKey(this.cards[i].pair) === gone) {
+        this.cards.splice(i, 1);
+      }
+    }
+    this.size -= before - this.cards.length;
+    for (let i = this.retry.length - 1; i >= 0; i--) {
+      if (pairKey(this.retry[i].pair) === gone) {
+        this.retry.splice(i, 1);
+      }
+    }
   }
 
   summary(): RoundSummary {

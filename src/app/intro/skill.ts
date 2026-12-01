@@ -172,12 +172,14 @@ export function tooEasy(profile: Profile | null, aim: number | null): boolean {
 }
 
 /**
- * Så många listor på rätt nivå appen skriver i stället för de inbyggda den
- * döljer. Tre räcker att välja bland, och varje varv flyttar nivån — en lista
- * skriven efter några varv träffar bättre än en skriven nu. Fler skrivs när
- * någon ber om dem. ANTAGANDE: satt på känsla.
+ * Om en lista ligger på lagom nivå: varken `TOO_FAR_BELOW` steg under nivån
+ * eller lika långt över. Okänd nivå, på listan eller eleven, räknas som lagom
+ * — appen vet inte bättre, och då ska den inte låtsas det.
  */
-export const LISTS_AT_LEVEL = 3;
+export function lagom(profile: Profile | null, aim: number | null): boolean {
+  const skill = profile === null ? null : skillOf(profile);
+  return skill === null || aim === null || Math.abs(skill - aim) < TOO_FAR_BELOW;
+}
 
 /**
  * Om en inbyggd lista ska döljas: det finns en nyckel, så appen kan skriva

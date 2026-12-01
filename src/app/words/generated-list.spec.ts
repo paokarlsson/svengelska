@@ -135,6 +135,18 @@ describe('listRequestText', () => {
   });
 });
 
+describe('kastade kort', () => {
+  it('ber Claude låta bli glosor eleven kastat', () => {
+    const text = listRequestText('', { known: [], discarded: [{ en: 'quay', sv: 'kaj' }] });
+    expect(text).toContain('kastat de här korten som omöjliga');
+    expect(text).toContain('quay = kaj');
+  });
+
+  it('säger inget när inget kastats', () => {
+    expect(listRequestText('rymden', { known: [] })).not.toContain('kastat');
+  });
+});
+
 describe('hur övningen gått', () => {
   it('följer med frågan när den finns', () => {
     const text = listRequestText('', { known: [], profile: null, practice: 'Svårast just nu: reluctant' });

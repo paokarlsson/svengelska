@@ -716,6 +716,7 @@ export class HomeViewComponent implements OnInit, OnDestroy {
     await this.engine.reset();
     this.profiles.clear();
     this.library.clearOwn();
+    this.library.clearDiscarded();
     this.breaks.forget();
     this.hooks.clear();
     this.refill.reset();

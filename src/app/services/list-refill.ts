@@ -1,11 +1,15 @@
 /**
- * Listor på rätt nivå i stället för de inbyggda som döljs.
+ * Det ska alltid finnas listor att börja på.
  *
- * Med en nyckel döljer startsidan byggets lågstadielistor för den som klarat
- * betydligt svårare ord — se `outgrown()` i `intro/skill.ts`. Här skrivs nya i
- * deras ställe: en i taget, i bakgrunden, tills det finns `LISTS_AT_LEVEL`
- * egna listor. Temat väljer Claude ur profilen, som när någon trycker på
- * «Välj åt mig», och redan tagna teman och ord undviks.
+ * Med en nyckel ser appen till att det finns minst `UNTRIED_LISTS` oprövade
+ * listor på lagom nivå — listor där inget ord setts än, och som varken är för
+ * lätta eller för svåra (`lagom()` i `intro/skill.ts`). När någon börjar på en
+ * blir den prövad, och en ny skrivs i bakgrunden medan hen övar. Temat väljer
+ * Claude ur profilen, som när någon trycker på «Välj åt mig», och redan tagna
+ * teman och ord undviks.
+ *
+ * Byggets listor som ligger långt under nivån döljs samtidigt (`outgrown()`):
+ * med en nyckel finns något bättre att visa.
  *
  * En tjänst och inte startsidan, för att påfyllningen ska fortsätta medan
  * någon övar: startsidan finns inte då, och en lista som blir klar ska ändå
@@ -17,13 +21,23 @@
  */
 import { Injectable, inject } from '@angular/core';
 import { Subject } from 'rxjs';
-import { LISTS_AT_LEVEL, outgrown } from '../intro/skill';
+import { saysSomething } from '../intro/profile';
+import { lagom, outgrown } from '../intro/skill';
+import { TrainingEngine } from '../training/training-engine';
+import { isNew } from '../training/round';
 import { WordBlock } from '../words/word-catalog';
 import { WordLibrary } from '../words/word-library';
 import { ApiKeyStore } from './api-key-store';
 import { ListWriter } from './list-writer';
 import { ProfileStore } from './profile-store';
 import { Tracker } from './tracker';
+
+/**
+ * Så många oprövade listor på lagom nivå som ska finnas. Tre räcker att välja
+ * bland, och varje varv flyttar nivån — en lista skriven efter några varv
+ * träffar bättre än en skriven i förväg. ANTAGANDE: satt på känsla.
+ */
+export const UNTRIED_LISTS = 3;
 
 @Injectable({ providedIn: 'root' })
 export class ListRefill {
@@ -32,6 +46,7 @@ export class ListRefill {
   private readonly profiles = inject(ProfileStore);
   private readonly writer = inject(ListWriter);
   private readonly tracker = inject(Tracker);
+  private readonly engine = inject(TrainingEngine);
 
   private filling = false;
   private stopped = false;
@@ -59,14 +74,28 @@ export class ListRefill {
     return this.library.blocks.filter((block) => !hidden.has(block.id));
   }
 
-  /** Hur många listor som fattas för att de dolda ska vara ersatta. */
+  /** De listor som räknas som oprövade och lagom: inget ord sett, nivån passar. */
+  untried(): WordBlock[] {
+    const profile = this.profiles.profile;
+    const statOf = this.engine.statFor.bind(this.engine);
+    return this.shown().filter(
+      (block) =>
+        lagom(profile, this.library.aimOf(block)) &&
+        this.library.playable(block).length > 0 &&
+        this.library.playable(block).every((pair) => isNew(pair, statOf)),
+    );
+  }
+
+  /**
+   * Hur många listor som fattas. Noll utan nyckel, och för den som inte gjort
+   * startrundan — utan profil har Claude inget att välja tema efter.
+   */
   missing(): number {
-    const hidden = this.hidden().length;
-    if (hidden === 0) {
+    const profile = this.profiles.profile;
+    if (!this.keys.hasKey || profile === null || !saysSomething(profile)) {
       return 0;
     }
-    const own = this.library.blocks.filter((block) => this.library.isOwn(block.id)).length;
-    return Math.max(0, Math.min(hidden, LISTS_AT_LEVEL) - own);
+    return Math.max(0, UNTRIED_LISTS - this.untried().length);
   }
 
   /**
@@ -79,7 +108,7 @@ export class ListRefill {
     }
     this.filling = true;
     const began = Date.now();
-    this.tracker.log('list.fill', { missing: this.missing(), hidden: this.hidden().map((block) => block.id) });
+    this.tracker.log('list.fill', { missing: this.missing(), untried: this.untried().map((block) => block.id) });
     this.writer
       .write('')
       .then((block) => {

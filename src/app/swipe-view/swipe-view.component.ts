@@ -202,6 +202,14 @@ export class SwipeViewComponent implements OnChanges, OnDestroy {
    */
   @Output() readonly tapped = new EventEmitter<void>();
 
+  /**
+   * Om kortet går att kasta. Sätts av den som lägger fram ett gloskort som
+   * räknas — inte på uppvärmningens prov, som inte är övning.
+   */
+  @Input() discardable = false;
+  /** Kortet kastades som omöjligt. Det är inget svar; den som lade fram det tar nästa. */
+  @Output() readonly discarded = new EventEmitter<void>();
+
   @ViewChild(CdkDrag) private drag?: CdkDrag;
   @ViewChild('face') private face?: ElementRef<HTMLElement>;
 
@@ -209,6 +217,8 @@ export class SwipeViewComponent implements OnChanges, OnDestroy {
   phase: 'asking' | 'revealed' = 'asking';
   /** Om förklaringen under ett avbrott är uppfälld. */
   explaining = false;
+  /** Om frågan «kasta det här kortet?» står framme. */
+  discarding = false;
 
   /** -1 helt åt vänster, 0 i vila, +1 helt åt höger. */
   progress = 0;
@@ -252,6 +262,31 @@ export class SwipeViewComponent implements OnChanges, OnDestroy {
   private dragEndedAt = 0;
   private verdictTimer: ReturnType<typeof setTimeout> | null = null;
 
+  /** Om kortet kan kastas just nu: ett gloskort som inte är på väg ut. */
+  get canDiscard(): boolean {
+    return this.discardable && this.card.kind === 'trueFalse' && this.leaving === null;
+  }
+
+  /** Första trycket: fråga om kortet verkligen ska kastas. Ett kort kastas inte av misstag. */
+  askDiscard(): void {
+    this.discarding = true;
+    this.tracker.log('tap', { on: 'discard', did: 'ask' });
+  }
+
+  /** Ångrar frågan. Kortet ligger kvar, och fokus går tillbaka till det. */
+  keepCard(): void {
+    this.discarding = false;
+    this.tracker.log('tap', { on: 'discard', did: 'keep' });
+    this.face?.nativeElement.focus();
+  }
+
+  /** Kastar kortet. Vad det betyder för varvet avgör den som lade fram det. */
+  confirmDiscard(): void {
+    this.discarding = false;
+    this.tracker.log('tap', { on: 'discard', did: 'discard' });
+    this.discarded.emit();
+  }
+
   /** Om kortet går att få förklarat. */
   get explainable(): boolean {
     return this.card.kind === 'ask' && this.card.why === true;
@@ -285,6 +320,7 @@ export class SwipeViewComponent implements OnChanges, OnDestroy {
     this.wobbling = false;
     this.phase = 'asking';
     this.explaining = false;
+    this.discarding = false;
     this.progress = 0;
     this.down = 0;
     this.leaving = null;

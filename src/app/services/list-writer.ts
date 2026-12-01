@@ -77,6 +77,7 @@ export class ListWriter {
   request(wish: string): string {
     return listRequestText(wish, {
       known: this.library.words,
+      discarded: this.library.discarded,
       profile: this.profiles.profile,
       lists: this.library.ownNames,
       practice: this.practice(),

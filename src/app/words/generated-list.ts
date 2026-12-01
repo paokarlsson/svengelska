@@ -104,6 +104,8 @@ export interface ListContext {
   lists?: readonly string[];
   /** Hur övningen gått: svåra ord, ord som sitter, tidsåtgång. Se `practice-summary.ts`. */
   practice?: string | null;
+  /** Glosor eleven kastat som omöjliga. De ska inte skrivas igen. */
+  discarded?: readonly WordPair[];
 }
 
 /**
@@ -137,6 +139,12 @@ export function listRequestText(wish: string, context: ListContext): string {
   const lists = context.lists ?? [];
   if (lists.length > 0) {
     parts.push(`Eleven har redan listor om:\n${lists.join('\n')}`);
+  }
+
+  const discarded = context.discarded ?? [];
+  if (discarded.length > 0) {
+    const gone = discarded.map((pair) => `${pair.en} = ${pair.sv}`).join('\n');
+    parts.push(`Eleven har kastat de här korten som omöjliga. Skriv dem inte igen:\n${gone}`);
   }
 
   if (context.known.length > 0) {

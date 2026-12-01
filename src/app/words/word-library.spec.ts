@@ -83,4 +83,27 @@ describe('WordLibrary', () => {
     localStorage.setItem(LISTS_KEY, JSON.stringify({ blocks: [17, { id: 'x' }, SPACE] }));
     expect(new WordLibrary().blocks.at(-1)).toEqual(SPACE);
   });
+
+  describe('kastade kort', () => {
+    it('tar bort glosan ur katalogen och ur listan ett varv hämtar nya ord ur', () => {
+      const library = new WordLibrary();
+      const block = WORD_BLOCKS[0];
+      const pair = block.words[0];
+      library.discard(pair);
+      expect(library.words.some((other) => pairKey(other) === pairKey(pair))).toBe(false);
+      expect(library.playable(block)).toHaveLength(block.words.length - 1);
+      // Listan själv ändras inte: den är vad den var.
+      expect(library.byId(block.id)?.words).toHaveLength(block.words.length);
+    });
+
+    it('minns det kastade, och glömmer det vid omstart', () => {
+      const pair = WORD_BLOCKS[0].words[0];
+      new WordLibrary().discard(pair);
+      const again = new WordLibrary();
+      expect(again.discarded).toEqual([{ en: pair.en, sv: pair.sv }]);
+      again.clearDiscarded();
+      expect(new WordLibrary().discarded).toEqual([]);
+      expect(new WordLibrary().words.some((other) => pairKey(other) === pairKey(pair))).toBe(true);
+    });
+  });
 });

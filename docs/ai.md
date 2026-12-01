@@ -106,16 +106,18 @@ sitter utan.
 ## Listor på rätt nivå — byggt
 
 En vuxen som klarar `although` i startrundan ska inte möta lågstadiets
-`sunny = soligt`.
+`sunny = soligt`, och det ska alltid finnas något att börja på.
 
 - **Utan nyckel** säger startsidan det rakt ut när listan ligger två steg
   eller mer under nivån, och erbjuder en väg till en nyckel.
-- **Med nyckel** döljs de inbyggda listor som är för lätta, och appen skriver
-  tre nya på rätt nivå i bakgrunden. Claude väljer teman ur profilen. Egna
-  listor döljs aldrig.
-
-Tre och inte sex, för att varje varv flyttar nivån: en lista skriven efter
-några varv träffar bättre än en skriven nu. Fler skrivs när någon ber om dem.
+- **Med nyckel** ser AI till att det alltid finns minst tre oprövade listor
+  på lagom nivå. Börjar man på en skrivs en ny i bakgrunden. Inbyggda listor
+  som är för lätta döljs. Egna listor döljs aldrig.
+- **Svåra ord kommer tillbaka oavsett lista.** Det gällde redan: varje varv
+  börjar med försenade ord ur hela katalogen, och ett ord som går fel hamnar i
+  första lådan och kommer tillbaka nästa varv.
+- **Omöjliga kort går att kasta**, med två tryck. Glosan försvinner ur varvet,
+  repetitionen och listan, och Claude ombeds att inte skriva den igen.
 
 ## Övriga idéer — inte byggda
 
@@ -135,6 +137,8 @@ några varv träffar bättre än en skriven nu. Fler skrivs när någon ber om d
 - [x] Minnesknep: utlösare och Claude-mening
 - [x] «Varför frågar appen?» under avbrotten
 - [x] För lätta listor: säg det utan nyckel, ersätt dem med nyckel
+- [x] Alltid tre oprövade listor på lagom nivå med nyckel
+- [x] Kasta omöjliga kort
 - [ ] Bild till minnesknepen
 - [ ] Foto av glosor in i listskrivaren
 - [ ] Mät om minnesknepen hjälper, när det finns loggar att jämföra

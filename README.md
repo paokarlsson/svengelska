@@ -220,15 +220,28 @@ byggets lågstadielistor. Då står det att listorna är gjorda för lågstadiet
 att en nyckel ger listor på rätt nivå, med en knapp till nyckeln. Med nyckel,
 eller med listor i banken, är knappen «Välj en lista på min nivå».
 
-**Med nyckel döljs de inbyggda listor som är för lätta** (`outgrown()`), och
-appen skriver nya i deras ställe (`services/list-refill.ts`): en i taget, i
-bakgrunden, tills det finns tre egna listor. Temat väljer Claude ur profilen,
-som vid «Välj åt mig», och redan tagna teman och ord undviks. Påfyllningen
-fortsätter medan någon övar, och slutar efter ett fel tills sidan laddas om —
-en felaktig nyckel ska inte ge ett nytt anrop varje gång startsidan visas.
-Egna listor döljs aldrig, och orden i de dolda försvinner inte: ett ord som
-setts kommer tillbaka i repetitionen som förut. Loggen visar det som
-`list.fill`, `list.filled` och `list.fill.failed`.
+**Med nyckel finns det alltid listor att börja på**
+(`services/list-refill.ts`). Appen ser till att det finns minst tre oprövade
+listor på lagom nivå — inget ord sett, och listans nivå högst ett steg från
+elevens (`lagom()`). När någon börjar på en skrivs en ny i bakgrunden, medan
+hen övar. Inbyggda listor som är för lätta döljs samtidigt (`outgrown()`);
+för den vars nivå de passar räknas de som oprövade som vilka andra som helst.
+Temat väljer Claude ur profilen, som vid «Välj åt mig», och redan tagna teman,
+ord och kastade kort undviks. Påfyllningen slutar efter ett fel tills sidan
+laddas om — en felaktig nyckel ska inte ge ett nytt anrop varje gång
+startsidan visas. Egna listor döljs aldrig, och orden i de dolda försvinner
+inte ur repetitionen. Loggen visar det som `list.fill`, `list.filled` och
+`list.fill.failed`.
+
+### Kasta ett omöjligt kort
+
+Under varje gloskort står en tyst knapp, «Kasta kortet». Ett kort kan vara
+omöjligt av skäl som inte är elevens: en översättning som är fel, ett felsvar
+som också är rätt. Två tryck — «Kasta kortet», sedan «Kasta» — och glosan
+försvinner åt båda hållen: ur varvet, ur repetitionen och ur listan nya ord
+hämtas ur. Svar som redan getts står kvar. De kastade ligger under en egen
+nyckel, `svengelska-discarded`, skickas med när Claude skriver nästa lista så
+att de inte kommer tillbaka, och «Börja om» tar dem. Loggen visar `discard`.
 
 ### Vad Claude kostar
 

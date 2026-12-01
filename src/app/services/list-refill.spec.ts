@@ -7,6 +7,7 @@ import { ApiKeyStore } from './api-key-store';
 import { ListRefill } from './list-refill';
 import { ListWriter } from './list-writer';
 import { ProfileStore } from './profile-store';
+import { TrainingEngine } from '../training/training-engine';
 
 describe('ListRefill', () => {
   let refill: ListRefill;
@@ -86,6 +87,53 @@ describe('ListRefill', () => {
     expect(added).toEqual(['egen-niva-1', 'egen-niva-2', 'egen-niva-3']);
     expect(refill.shown().map((item) => item.id)).toEqual(added);
     expect(refill.missing()).toBe(0);
+  });
+
+  // En vuxen med nyckel ska inte se lågstadiets listor, och det ska alltid
+  // finnas tre att börja på. Börjar man på en skrivs en ny.
+  it('skriver en ny när en av de oprövade har börjats på', async () => {
+    adult();
+    withKey();
+    refill.topUp();
+    await settle();
+    expect(asked).toBe(3);
+
+    const started = library.byId('egen-niva-1')!;
+    const pair = started.words[0];
+    TestBed.inject(TrainingEngine).record(
+      { pair, direction: 'en', asked: pair.en, shown: pair.sv, truthy: true },
+      'affirm',
+      1,
+    );
+    expect(refill.untried().map((item) => item.id)).toEqual(['egen-niva-2', 'egen-niva-3']);
+    refill.topUp();
+    await settle();
+    expect(asked).toBe(4);
+    expect(refill.untried()).toHaveLength(3);
+  });
+
+  // Ett barn på lågstadiets nivå har byggets listor att börja på.
+  it('räknar byggets listor som oprövade för den vars nivå de passar', () => {
+    withKey();
+    TestBed.inject(ProfileStore).save({ ...emptyProfile(), age: 'child', level: 1 });
+    expect(refill.untried().length).toBeGreaterThanOrEqual(3);
+    expect(refill.missing()).toBe(0);
+  });
+
+  it('skriver inget för den som inte gjort startrundan', () => {
+    withKey();
+    expect(refill.missing()).toBe(0);
+  });
+
+  it('räknar inte en lista där alla ord kastats', async () => {
+    adult();
+    withKey();
+    refill.topUp();
+    await settle();
+    for (const pair of library.byId('egen-niva-1')!.words) {
+      library.discard(pair);
+    }
+    expect(refill.missing()).toBe(1);
   });
 
   it('väntar medan någon annan skriver', () => {
