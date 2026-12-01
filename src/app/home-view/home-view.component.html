@@ -12,6 +12,37 @@
     <app-swipe-view [card]="wait" (answered)="onWaitAnswer($event)" (completed)="onWaitLanded()" />
     <p class="tagline">Varvet börjar när listan är klar.</p>
     }
+    } @else if (listening; as words) {
+    <!-- En ljudlista: ord som håller på att sätta sig, upplästa. Var femte kort. -->
+    <app-swipe-view
+        [card]="deck"
+        (answered)="onSwipe($event)"
+        (completed)="onLanded()"
+        (tapped)="start()">
+        <span class="face-label">Ljudlista · {{position}} av {{count}}</span>
+        <h2 class="face-title face-title--listen">
+            <svg class="face-ear" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 9v6h4l5 4V5L8 9H4z" />
+                <path class="face-wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" />
+            </svg>
+            Lyssna
+        </h2>
+        <div class="face-foot">
+            <span class="face-go" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+                Tryck för att lyssna
+            </span>
+            <div class="face-stats">
+                <span>{{words.length}} ord</span>
+                <span>som håller på att sätta sig</span>
+            </div>
+        </div>
+    </app-swipe-view>
+
+    <p class="tagline">
+        Du hör ordet på engelska och ser det sedan på svenska. Inget räknas — det är bara
+        repetition.
+    </p>
     } @else if (card; as current) {
     <app-swipe-view
         [card]="deck"
@@ -268,6 +299,72 @@
                 Behövs för att appen ska kunna skriva nya listor med Claude. Den sparas bara i den
                 här webbläsaren och skickas bara till Anthropic.
             </p>
+            }
+
+            <!-- Rösten i ljudlistorna. Utan nyckel läser webbläsaren. -->
+            <div class="field">
+                <span class="field-name">ElevenLabs-nyckel</span>
+                <span class="key-hint">@if (hasVoiceKey) { {{voiceHint}} } @else { saknas }</span>
+            </div>
+            @if (hasVoiceKey) {
+            @if (voices.length > 1) {
+            @for (slot of [0, 1]; track slot) {
+            <label class="field" [for]="'voice-choice-' + slot">
+                <span class="field-name">@if (slot === 0) { Röst första gången } @else { Röst andra gången }</span>
+            </label>
+            <select
+                class="text"
+                [id]="'voice-choice-' + slot"
+                (change)="setVoice($any(slot), $any($event.target).value)">
+                @for (option of voices; track option.id) {
+                <option [value]="option.id" [selected]="option.id === voiceIds[slot]">{{option.name}}</option>
+                }
+            </select>
+            }
+            }
+            <div class="panel-actions">
+                <button type="button" class="ui-btn ui-btn--secondary" (click)="tryVoice()">
+                    Provlyssna
+                </button>
+                <button type="button" class="ui-btn ui-btn--quiet" (click)="forgetVoiceKey()">
+                    Ta bort nyckeln
+                </button>
+            </div>
+            <p class="field-note">
+                Ljudlistorna läses av ElevenLabs: Brady J första gången ett ord hörs och Sia andra,
+                om de finns under «My Voices» på ElevenLabs-kontot. Varje ord läses in en gång per
+                röst och sparas sedan i webbläsaren. {{thousands(voiceCharacters)}} tecken inlästa härifrån.
+            </p>
+            } @else {
+            <input
+                #voiceKey
+                id="voice-key"
+                class="text"
+                type="password"
+                autocomplete="off"
+                spellcheck="false"
+                aria-label="ElevenLabs-nyckel"
+                placeholder="sk_…" />
+            <div class="panel-actions">
+                <button
+                    type="button"
+                    class="ui-btn ui-btn--primary"
+                    [disabled]="savingVoice"
+                    (click)="saveVoiceKey(voiceKey.value)">
+                    @if (savingVoice) { Prövar … } @else { Spara nyckeln }
+                </button>
+                <button type="button" class="ui-btn ui-btn--quiet" (click)="tryVoice()">
+                    Provlyssna
+                </button>
+            </div>
+            <p class="field-note">
+                Ljudlistorna läser upp engelskan. Utan nyckel gör webbläsaren det, med sin egen
+                röst. Med en ElevenLabs-nyckel låter det som en människa. Nyckeln sparas bara i
+                den här webbläsaren och skickas bara till ElevenLabs.
+            </p>
+            }
+            @if (voiceError; as problem) {
+            <p class="problem" role="alert">{{problem}}</p>
             }
 
             <!-- Vad Claude kostat med den här nyckeln. Står också utan nyckel: den

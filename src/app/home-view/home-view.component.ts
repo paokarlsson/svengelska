@@ -61,8 +61,10 @@ import {
   SwipeViewComponent,
 } from '../swipe-view/swipe-view.component';
 import { TrainingEngine } from '../training/training-engine';
-import { Response } from '../training/word-state';
-import { WordBlock } from '../words/word-catalog';
+import { Response, masteryIn } from '../training/word-state';
+import { DeckEntry, SeenOf, withListening } from '../words/listening';
+import { Voice, VoiceError, VoiceSlot } from '../services/voice';
+import { WordBlock, WordPair } from '../words/word-catalog';
 import { WordLibrary } from '../words/word-library';
 
 /** En lista som den ser ut på startsidan. */
@@ -111,6 +113,8 @@ export class HomeViewComponent implements OnInit, OnDestroy {
   @Input() offerList = false;
 
   @Output() readonly chosen = new EventEmitter<WordBlock>();
+  /** Spela en ljudlista. */
+  @Output() readonly listened = new EventEmitter<readonly WordPair[]>();
   @Output() readonly mapped = new EventEmitter<WordBlock>();
   /** Gör startrundan — första gången, eller om igen. */
   @Output() readonly intro = new EventEmitter<void>();
@@ -129,6 +133,7 @@ export class HomeViewComponent implements OnInit, OnDestroy {
   private readonly refill = inject(ListRefill);
   private refilled: Subscription | null = null;
   private readonly ledger = inject(CostLedger);
+  private readonly voice = inject(Voice);
 
   askingReset = false;
   /** Om inställningspanelen är öppen. */
@@ -174,6 +179,14 @@ export class HomeViewComponent implements OnInit, OnDestroy {
 
   /** Listan användaren bläddrat fram till, om någon. */
   private pickedId: string | null = null;
+
+  /**
+   * Bunten: listorna, med en ljudlista efter var fjärde. Se `words/listening.ts`.
+   *
+   * Ett fält och ingen getter, av samma skäl som `deck`: ljudlistans ord ska
+   * inte bytas under fingret. Räknas om i `deal()`.
+   */
+  entries: DeckEntry[] = [];
 
   /**
    * Kortet som ligger framme.
@@ -247,15 +260,30 @@ export class HomeViewComponent implements OnInit, OnDestroy {
 
   /** Lägger fram kortet för listan som är aktuell nu. */
   private deal(): void {
-    this.deck = this.cardFor(this.list);
+    const seenOf: SeenOf = (word) => {
+      const stat = this.engine.statFor(word);
+      return { attempts: stat.attempts, mastery: masteryIn(stat), lastSeen: stat.lastSeen };
+    };
+    this.entries = withListening(
+      this.blocks,
+      (block) => this.library.playable(block),
+      this.library.words,
+      seenOf,
+    );
+    this.deck = this.cardFor(this.entry);
   }
 
-  private cardFor(list: WordBlock | null): ChoiceCard {
+  private cardFor(entry: DeckEntry | null): ChoiceCard {
     // Med en enda lista finns inget att bläddra till.
-    const several = this.blocks.length > 1;
+    const several = this.entries.length > 1;
     return {
       kind: 'choice',
-      label: list === null ? 'Ingen lista' : `Listan ${list.name}. Tryck för att köra.`,
+      label:
+        entry === null
+          ? 'Ingen lista'
+          : entry.kind === 'listen'
+            ? `Ljudlista med ${entry.words.length} ord. Tryck för att lyssna.`
+            : `Listan ${entry.block.name}. Tryck för att köra.`,
       // Hållen heter efter vad som kommer fram, inte efter vart fingret går:
       // ett drag åt vänster drar fram nästa kort i bunten.
       affirm: several ? 'Förra' : null,
@@ -308,19 +336,19 @@ export class HomeViewComponent implements OnInit, OnDestroy {
 
   /** Bläddrar ett steg i bunten, runt åt båda hållen. */
   private browse(step: 1 | -1): void {
-    const blocks = this.blocks;
-    const at = blocks.findIndex((block) => block.id === this.list?.id);
-    this.pickedId = blocks[(at + step + blocks.length) % blocks.length]?.id ?? null;
+    const entries = this.entries;
+    const at = entries.findIndex((entry) => entry.id === this.entry?.id);
+    this.pickedId = entries[(at + step + entries.length) % entries.length]?.id ?? null;
     this.deal();
   }
 
-  /** Var i bunten listan ligger, räknat från ett. */
+  /** Var i bunten kortet ligger, räknat från ett. */
   get position(): number {
-    return this.blocks.findIndex((block) => block.id === this.list?.id) + 1;
+    return this.entries.findIndex((entry) => entry.id === this.entry?.id) + 1;
   }
 
   get count(): number {
-    return this.blocks.length;
+    return this.entries.length;
   }
 
   /** De egna listorna, för den som vill ta bort en. */
@@ -335,12 +363,28 @@ export class HomeViewComponent implements OnInit, OnDestroy {
    * den sista, alltså den som senast kom till.
    */
   get list(): WordBlock | null {
+    const entry = this.entry;
+    return entry?.kind === 'list' ? entry.block : null;
+  }
+
+  /**
+   * Kortet som ligger framme: det man bläddrat till, annars listan man övade
+   * sist, annars den senaste.
+   */
+  get entry(): DeckEntry | null {
+    const byId = (id: string | null) => this.entries.find((entry) => entry.id === id) ?? null;
     return (
-      this.shownById(this.pickedId) ??
-      this.shownById(this.engine.activeBlockId) ??
-      this.blocks.at(-1) ??
+      byId(this.pickedId) ??
+      byId(this.engine.activeBlockId) ??
+      [...this.entries].reverse().find((entry) => entry.kind === 'list') ??
       null
     );
+  }
+
+  /** Ljudlistan som ligger framme, eller `null`. */
+  get listening(): readonly WordPair[] | null {
+    const entry = this.entry;
+    return entry?.kind === 'listen' ? entry.words : null;
   }
 
   /** Listorna med sitt läge. Räknas om vid varje ändringsdetektering. */
@@ -392,11 +436,6 @@ export class HomeViewComponent implements OnInit, OnDestroy {
     return this.refill.shown();
   }
 
-  /** En lista i bunten, eller `null` om den inte finns eller är dold. */
-  private shownById(id: string | null): WordBlock | null {
-    return this.blocks.find((block) => block.id === id) ?? null;
-  }
-
   percent(card: BlockCard): number {
     return Math.round((card.mastered / card.block.words.length) * 100);
   }
@@ -409,6 +448,10 @@ export class HomeViewComponent implements OnInit, OnDestroy {
   toggleSettings(): void {
     this.settingsOpen = !this.settingsOpen;
     if (this.settingsOpen) {
+      // Kontots röster, så att det går att byta. Tyst om de inte går att läsa.
+      if (this.voice.hasKey && this.voice.voices.length === 0) {
+        void this.voice.refresh().then(() => this.changes.markForCheck(), () => undefined);
+      }
       this.logStats = this.tracker.stats();
       this.costs = this.ledger.ledger;
     }
@@ -497,6 +540,14 @@ export class HomeViewComponent implements OnInit, OnDestroy {
   }
 
   start(): void {
+    const words = this.listening;
+    if (words !== null) {
+      // Ljudet väcks i trycket: efter sidbytet är det för sent på en telefon.
+      this.voice.wake();
+      this.tracker.log('tap', { on: 'listen', words: words.length });
+      this.listened.emit(words);
+      return;
+    }
     const list = this.list;
     if (list !== null) {
       this.chosen.emit(list);
@@ -529,6 +580,66 @@ export class HomeViewComponent implements OnInit, OnDestroy {
 
   forgetKey(): void {
     this.keys.clear();
+  }
+
+  get hasVoiceKey(): boolean {
+    return this.voice.hasKey;
+  }
+
+  get voiceHint(): string | null {
+    return this.voice.hint;
+  }
+
+  get voices() {
+    return this.voice.voices;
+  }
+
+  /** Rösterna i ljudlistorna: första gången ordet hörs, och andra. */
+  get voiceIds(): [string, string] {
+    return [this.voice.voiceFor(0), this.voice.voiceFor(1)];
+  }
+
+  get voiceCharacters(): number {
+    return this.voice.characters;
+  }
+
+  /** Sant medan en ElevenLabs-nyckel prövas. */
+  savingVoice = false;
+  voiceError: string | null = null;
+
+  async saveVoiceKey(value: string): Promise<void> {
+    this.savingVoice = true;
+    this.voiceError = null;
+    try {
+      await this.voice.saveKey(value);
+      this.tracker.log('setting', { voice: 'key' });
+    } catch (error) {
+      this.voiceError = error instanceof VoiceError ? error.message : 'Nyckeln gick inte att spara.';
+    } finally {
+      this.savingVoice = false;
+      this.changes.markForCheck();
+    }
+  }
+
+  forgetVoiceKey(): void {
+    this.voice.clearKey();
+    this.voiceError = null;
+    this.tracker.log('setting', { voice: 'none' });
+  }
+
+  setVoice(slot: VoiceSlot, id: string): void {
+    this.voice.setVoice(slot, id);
+    this.tracker.log('setting', { voice: 'choice', slot });
+    this.tryVoice(slot);
+  }
+
+  /** Läser upp ett ord, så att det går att höra hur det låter. */
+  tryVoice(slot: VoiceSlot = 0): void {
+    this.voice.wake();
+    void this.voice.say('Good morning', slot).then(() => {
+      this.voiceError = this.voice.lastError;
+      this.changes.markForCheck();
+    });
   }
 
   /** Om det går att få en lista utan nyckel, ur banken. */

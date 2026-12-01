@@ -10,6 +10,9 @@
     <app-map-view [block]="chosen" (back)="showHome()" />
     }
     }
+    @case ('listen') {
+    <app-listen-view [words]="listening" (exited)="showHome()" />
+    }
     @case ('intro') {
     <app-intro-view (finished)="introDone()" (skipped)="showHome()" />
     }
@@ -17,6 +20,7 @@
     <app-home-view
         [offerList]="offerList"
         (chosen)="open($event)"
+        (listened)="listen($event)"
         (mapped)="showMap($event)"
         (intro)="showIntro()"
         (restarted)="showIntro()" />

@@ -1,0 +1,68 @@
+<section class="listen">
+    <header class="bar">
+        <button type="button" class="ui-btn ui-btn--quiet" (click)="leave()">Avsluta</button>
+        <p class="title">Ljudlista</p>
+        <p class="count">
+            @if (phase === 'done') { klar } @else { {{at + 1}} / {{total}} }
+        </p>
+    </header>
+
+    <div class="meter" aria-hidden="true">
+        @for (slot of slots; track slot) {
+        <span class="meter-slot" [class.is-done]="slot < at || phase === 'done'"></span>
+        }
+    </div>
+
+    <div class="stage">
+        <app-swipe-view [card]="card" (answered)="onSwipe($event)" (completed)="onLanded()" (tapped)="onTap()">
+            @if (phase === 'asleep') {
+            <span class="face-label">Ljudlista · {{words.length}} ord</span>
+            <h2 class="face-title">Lyssna</h2>
+            <p class="face-text">Du hör ett ord på engelska. Tänk på vad det heter på svenska — sedan syns det.</p>
+            <span class="face-go">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+                Tryck för att börja
+            </span>
+            } @else if (phase === 'done') {
+            <span class="face-label">Klart</span>
+            <h2 class="face-title">{{words.length}} ord, två gånger var</h2>
+            <p class="face-text">Svep höger för att gå hem, vänster för att lyssna en gång till.</p>
+            } @else if (current; as word) {
+            <span class="face-label">
+                @if (again) { En gång till } @else { Lyssna }
+            </span>
+            @if (phase === 'listen') {
+            <div class="ear" [class.ear--live]="speaking" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <path d="M4 9v6h4l5 4V5L8 9H4z" />
+                    <path class="wave" d="M16 8.5a5 5 0 0 1 0 7" />
+                    <path class="wave wave--far" d="M18.5 6a8.5 8.5 0 0 1 0 12" />
+                </svg>
+            </div>
+            <p class="face-text face-text--center">Vad heter det på svenska?</p>
+            } @else {
+            <div class="answer">
+                <p class="en" lang="en">{{word.en}}</p>
+                <p class="sv">{{word.sv}}</p>
+            </div>
+            }
+            <span class="face-hint">
+                @if (phase === 'listen') { Tryck för att se svaret } @else { Tryck för nästa }
+            </span>
+            }
+        </app-swipe-view>
+    </div>
+
+    @if (phase !== 'asleep' && phase !== 'done') {
+    <div class="controls">
+        <button type="button" class="ui-btn ui-btn--secondary" (click)="replay()">Hör igen</button>
+        <button type="button" class="ui-btn ui-btn--quiet" (click)="togglePause()">
+            @if (paused) { Fortsätt av sig själv } @else { Pausa }
+        </button>
+    </div>
+    }
+
+    @if (voiceNote; as note) {
+    <p class="note" role="status">{{note}}</p>
+    }
+</section>
