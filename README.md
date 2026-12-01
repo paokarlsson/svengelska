@@ -77,6 +77,8 @@ varvet är slut.
 | `src/app/services/tracker.ts` | Loggen: varje tryck, drag, kort och svar, medan appen utvecklas |
 | `src/app/match-view/`, `src/app/write-view/` | Steg 1 och 4. Avstängda av `scope.ts`, kvar i koden |
 | `src/app/entry-picker/`, `src/app/training/entry.ts` | Ingångsvalet. Avstängt av samma skäl — en dörr är inget val |
+| `src/app/words/listening.ts`, `src/app/listen-view/` | Ljudlistorna: var femte kort i bunten, ord som håller på att sätta sig, upplästa på engelska och sedan visade på svenska. Mäts inte |
+| `src/app/services/voice.ts` | Rösten: ElevenLabs med egen nyckel, klippen sparade i webbläsaren — annars webbläsarens egen röst |
 | `src/app/swipe-view/` | Kortet: tre riktningar, inga knappar, och reglerna för när ett drag är ett svar |
 | `src/app/session-view/` | Varvets ram: mätare och avslutning |
 | `src/app/home-view/`, `src/app/map-view/` | Välj vecka och antal nya ord; se vad varje ord kan, åt båda hållen |
