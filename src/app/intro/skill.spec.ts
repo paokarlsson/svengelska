@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Profile, RoundNote, TOP_LEVEL, emptyProfile } from './profile';
-import { MIN_ANSWERED, describeSkill, moved, sayLevel, skillOf, warmupFor } from './skill';
+import { MIN_ANSWERED, describeSkill, moved, sayLevel, skillOf, tooEasy, warmupFor } from './skill';
 import { wordsOnStep } from './intro-run';
 
 const round = (aim: number, hits: number, answered = 20): RoundNote => ({ list: 'l', aim, answered, hits });
@@ -88,5 +88,23 @@ describe('warmupFor', () => {
   it('ger mätstickan för den som inte gjort provet', () => {
     expect(warmupFor(null)).toBeNull();
     expect(warmupFor(profile(null))).toBeNull();
+  });
+});
+
+describe('tooEasy', () => {
+  const at = (level: number) => ({ ...emptyProfile(), level });
+
+  // En vuxen som klarade «although» ska inte tyst få lågstadiets «sunny».
+  it('säger till när listan ligger två steg eller mer under nivån', () => {
+    expect(tooEasy(at(5), 1)).toBe(true);
+    expect(tooEasy(at(3), 1)).toBe(true);
+    expect(tooEasy(at(2), 1)).toBe(false);
+    expect(tooEasy(at(1), 1)).toBe(false);
+  });
+
+  it('säger inget när nivån eller listans nivå är okänd', () => {
+    expect(tooEasy(null, 1)).toBe(false);
+    expect(tooEasy(emptyProfile(), 1)).toBe(false);
+    expect(tooEasy(at(5), null)).toBe(false);
   });
 });

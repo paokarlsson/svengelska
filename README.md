@@ -211,6 +211,15 @@ en nyckel kom med länken, aldrig vilken. `#key=` är bättre än `?key=`: det s
 står efter `#` skickas aldrig till servern och hamnar inte i GitHub Pages
 loggar.
 
+### En lista som är för lätt
+
+Ligger listan på startsidan två trappsteg eller mer under nivån
+(`tooEasy()` i `intro/skill.ts`) säger startsidan det under kortet. Utan nyckel
+är det vad en vuxen som klarade `although` i startrundan annars möter tyst:
+byggets lågstadielistor. Då står det att listorna är gjorda för lågstadiet och
+att en nyckel ger listor på rätt nivå, med en knapp till nyckeln. Med nyckel,
+eller med listor i banken, är knappen «Välj en lista på min nivå».
+
 ### Vad Claude kostar
 
 Under Inställningar står vad Claude kostat med nyckeln, i dollar: totalt, antal

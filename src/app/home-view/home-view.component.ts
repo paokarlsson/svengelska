@@ -46,6 +46,7 @@ import { ListWriter } from '../services/list-writer';
 import { ProfileStore } from '../services/profile-store';
 import { BreakDeck } from '../services/break-deck';
 import { HookStore } from '../services/hook-store';
+import { tooEasy } from '../intro/skill';
 import { CostLedger, DEFAULT_MODEL, Ledger, PRICES, emptyTally } from '../services/ai-cost';
 import type { TaskName } from '../services/claude-call';
 import { Break } from '../intro/breaks';
@@ -494,6 +495,21 @@ export class HomeViewComponent implements OnInit, OnDestroy {
   /** Om det går att få en lista utan nyckel, ur banken. */
   get offline(): boolean {
     return this.writer.offline;
+  }
+
+  /**
+   * Om listan på bordet ligger långt under nivån startrundan och varven visat.
+   * Då säger startsidan det, och erbjuder en väg till en lista som passar.
+   */
+  get tooEasy(): boolean {
+    const list = this.list;
+    return !this.writing && list !== null && tooEasy(this.profiles.profile, this.library.aimOf(list));
+  }
+
+  /** Öppnar panelen där nyckeln klistras in. */
+  offerKey(): void {
+    this.tracker.log('tap', { on: 'too-easy', did: 'key' });
+    this.openMaker();
   }
 
   /** Om startrundan är gjord. Då kan appen välja tema själv. */

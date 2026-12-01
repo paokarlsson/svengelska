@@ -146,3 +146,27 @@ export function sayLevel(level: number): string {
   }
   return 'Du klarade allt jag hade. Nu får jag leta efter ord du inte kan.';
 }
+
+/**
+ * Så många trappsteg under nivån en lista får ligga innan den är för lätt.
+ *
+ * Två, samma gräns som banken väljer efter: där är en lista två steg fel
+ * sämre än en om fel ämne. Ett steg under är medvind; två är ord man redan
+ * kan. ANTAGANDE: satt på känsla.
+ */
+export const TOO_FAR_BELOW = 2;
+
+/**
+ * Om en lista ligger så långt under nivån att det är värt att säga det.
+ *
+ * Utan nyckel är det vad en vuxen som klarade «although» i startrundan annars
+ * möter: byggets lågstadielistor, och ingen förklaring till varför. `false`
+ * när nivån eller listans nivå är okänd — då vet appen inte, och säger inget.
+ */
+export function tooEasy(profile: Profile | null, aim: number | null): boolean {
+  if (profile === null || aim === null) {
+    return false;
+  }
+  const skill = skillOf(profile);
+  return skill !== null && skill - aim >= TOO_FAR_BELOW;
+}

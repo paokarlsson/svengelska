@@ -39,6 +39,30 @@
         </div>
     </app-swipe-view>
 
+    @if (tooEasy) {
+    <!-- Listan ligger långt under nivån. Utan nyckel är det i regel byggets
+         lågstadielistor, och då ska det sägas rakt ut i stället för tyst. -->
+    <div class="too-easy" role="note">
+        <p>
+            Den här listan är nog för lätt för dig. Startfrågorna visade att du klarar
+            betydligt svårare ord.
+            @if (!hasKey && !offline) {
+            Listorna som följer med appen är gjorda för lågstadiet. Med en Anthropic-nyckel
+            skriver appen listor på din nivå.
+            }
+        </p>
+        @if (hasKey || offline) {
+        <button type="button" class="ui-btn ui-btn--secondary" (click)="surprise()">
+            Välj en lista på min nivå
+        </button>
+        } @else {
+        <button type="button" class="ui-btn ui-btn--secondary" (click)="offerKey()">
+            Lägg in en nyckel
+        </button>
+        }
+    </div>
+    }
+
     <p class="tagline">
         Tryck på kortet för att köra. Svep åt sidan för att bläddra, och ner för att låta appen
         skriva en ny lista.
