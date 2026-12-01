@@ -1,7 +1,9 @@
 <section class="listen">
     <header class="bar">
         <button type="button" class="ui-btn ui-btn--quiet" (click)="leave()">Avsluta</button>
-        <p class="title">Ljudlista</p>
+        <p class="title">
+            @if (phase === 'playing' && again) { Ljudlista · en gång till } @else { Ljudlista }
+        </p>
         <p class="count">
             @if (phase === 'done') { klar } @else { {{at + 1}} / {{total}} }
         </p>
@@ -14,52 +16,48 @@
     </div>
 
     <div class="stage">
-        <app-swipe-view [card]="card" (answered)="onSwipe($event)" (completed)="onLanded()" (tapped)="onTap()">
-            @if (phase === 'asleep') {
+        @if (phase === 'asleep') {
+        <app-swipe-view [card]="card" (tapped)="onTap()">
             <span class="face-label">Ljudlista · {{words.length}} ord</span>
             <h2 class="face-title">Lyssna</h2>
-            <p class="face-text">Du hör ett ord på engelska. Tänk på vad det heter på svenska — sedan syns det.</p>
+            <p class="face-text">
+                Du hör ett ord på engelska och ser ett svenskt. Stämmer det? Svep höger för sant,
+                vänster för falskt, ner om du inte vet.
+            </p>
             <span class="face-go">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
                 Tryck för att börja
             </span>
-            } @else if (phase === 'done') {
-            <span class="face-label">Klart</span>
-            <h2 class="face-title">{{words.length}} ord, två gånger var</h2>
-            <p class="face-text">Svep höger för att gå hem, vänster för att lyssna en gång till.</p>
-            } @else if (current; as word) {
-            <span class="face-label">
-                @if (again) { En gång till } @else { Lyssna }
-            </span>
-            @if (phase === 'listen') {
-            <div class="ear" [class.ear--live]="speaking" aria-hidden="true">
-                <svg viewBox="0 0 24 24">
-                    <path d="M4 9v6h4l5 4V5L8 9H4z" />
-                    <path class="wave" d="M16 8.5a5 5 0 0 1 0 7" />
-                    <path class="wave wave--far" d="M18.5 6a8.5 8.5 0 0 1 0 12" />
-                </svg>
-            </div>
-            <p class="face-text face-text--center">Vad heter det på svenska?</p>
-            } @else {
-            <div class="answer">
-                <p class="en" lang="en">{{word.en}}</p>
-                <p class="sv">{{word.sv}}</p>
-            </div>
-            }
-            <span class="face-hint">
-                @if (phase === 'listen') { Tryck för att se svaret } @else { Tryck för nästa }
-            </span>
-            }
         </app-swipe-view>
+        } @else if (phase === 'done') {
+        <app-swipe-view [card]="card" (answered)="onAnswer($event)" (completed)="onLanded()" (tapped)="onTap()">
+            <span class="face-label">Klart · {{words.length}} ord, två gånger var</span>
+            <p class="face-hero">{{tally.right}} <span class="face-of">rätt av {{total}}</span></p>
+            <dl class="face-split">
+                <div>
+                    <dt>fel</dt>
+                    <dd>{{tally.wrong}}</dd>
+                </div>
+                <div>
+                    <dt>vet ej</dt>
+                    <dd>{{tally.unsure}}</dd>
+                </div>
+            </dl>
+            <p class="face-text">Svep höger för att gå hem, vänster för att lyssna en gång till.</p>
+        </app-swipe-view>
+        } @else {
+        <app-swipe-view [card]="card" (answered)="onAnswer($event)" (completed)="onLanded()" (tapped)="onTap()" />
+        }
     </div>
 
-    @if (phase !== 'asleep' && phase !== 'done') {
+    @if (phase === 'playing') {
     <div class="controls">
-        <button type="button" class="ui-btn ui-btn--secondary" (click)="replay()">Hör igen</button>
-        <button type="button" class="ui-btn ui-btn--quiet" (click)="togglePause()">
-            @if (paused) { Fortsätt av sig själv } @else { Pausa }
+        <button type="button" class="ui-btn ui-btn--secondary" [disabled]="speaking" (click)="replay()">
+            Hör igen
         </button>
     </div>
+    } @else if (phase === 'done' && missed.length > 0) {
+    <p class="note">Att öva mer på: {{missedText}}.</p>
     }
 
     @if (voiceNote; as note) {
