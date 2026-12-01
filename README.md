@@ -233,12 +233,12 @@ startsidan visas. Egna listor döljs aldrig, och orden i de dolda försvinner
 inte ur repetitionen. Loggen visar det som `list.fill`, `list.filled` och
 `list.fill.failed`.
 
-### Kasta ett omöjligt kort
+### Ta bort ett omöjligt kort
 
-Under varje gloskort står en tyst knapp, «Kasta kortet». Ett kort kan vara
-omöjligt av skäl som inte är elevens: en översättning som är fel, ett felsvar
-som också är rätt. Två tryck — «Kasta kortet», sedan «Kasta» — och glosan
-försvinner åt båda hållen: ur varvet, ur repetitionen och ur listan nya ord
+I hörnet på varje gloskort sitter tre små prickar. Ett tryck fäller ut en meny
+med «Ta bort kort». Ett kort kan vara omöjligt av skäl som inte är elevens: en
+översättning som är fel, ett felsvar som också är rätt. Två tryck — prickarna,
+sedan «Ta bort kort» — och glosan försvinner åt båda hållen: ur varvet, ur repetitionen och ur listan nya ord
 hämtas ur. Svar som redan getts står kvar. De kastade ligger under en egen
 nyckel, `svengelska-discarded`, skickas med när Claude skriver nästa lista så
 att de inte kommer tillbaka, och «Börja om» tar dem. Loggen visar `discard`.

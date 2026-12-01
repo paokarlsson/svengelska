@@ -217,8 +217,8 @@ export class SwipeViewComponent implements OnChanges, OnDestroy {
   phase: 'asking' | 'revealed' = 'asking';
   /** Om förklaringen under ett avbrott är uppfälld. */
   explaining = false;
-  /** Om frågan «kasta det här kortet?» står framme. */
-  discarding = false;
+  /** Om menyn i kortets hörn är utfälld. */
+  menuOpen = false;
 
   /** -1 helt åt vänster, 0 i vila, +1 helt åt höger. */
   progress = 0;
@@ -267,22 +267,15 @@ export class SwipeViewComponent implements OnChanges, OnDestroy {
     return this.discardable && this.card.kind === 'trueFalse' && this.leaving === null;
   }
 
-  /** Första trycket: fråga om kortet verkligen ska kastas. Ett kort kastas inte av misstag. */
-  askDiscard(): void {
-    this.discarding = true;
-    this.tracker.log('tap', { on: 'discard', did: 'ask' });
+  /** Fäller ut menyn i kortets hörn, eller fäller ihop den. */
+  toggleMenu(): void {
+    this.menuOpen = !this.menuOpen;
+    this.tracker.log('tap', { on: 'card-menu', open: this.menuOpen });
   }
 
-  /** Ångrar frågan. Kortet ligger kvar, och fokus går tillbaka till det. */
-  keepCard(): void {
-    this.discarding = false;
-    this.tracker.log('tap', { on: 'discard', did: 'keep' });
-    this.face?.nativeElement.focus();
-  }
-
-  /** Kastar kortet. Vad det betyder för varvet avgör den som lade fram det. */
+  /** Tar bort kortet. Vad det betyder för varvet avgör den som lade fram det. */
   confirmDiscard(): void {
-    this.discarding = false;
+    this.menuOpen = false;
     this.tracker.log('tap', { on: 'discard', did: 'discard' });
     this.discarded.emit();
   }
@@ -320,7 +313,7 @@ export class SwipeViewComponent implements OnChanges, OnDestroy {
     this.wobbling = false;
     this.phase = 'asking';
     this.explaining = false;
-    this.discarding = false;
+    this.menuOpen = false;
     this.progress = 0;
     this.down = 0;
     this.leaving = null;

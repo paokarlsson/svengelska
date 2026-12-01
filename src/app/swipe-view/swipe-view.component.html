@@ -27,6 +27,31 @@
                 <span class="stamp stamp--deny" [style.opacity]="strength(-1)">{{denyStamp}}</span>
                 <span class="stamp stamp--unsure" [style.opacity]="down">{{unsureStamp}}</span>
 
+                @if (canDiscard) {
+                <!-- Ett omöjligt kort — fel översättning, ett felsvar som också är
+                     rätt — går att ta bort. Tre prickar i hörnet och en meny, så
+                     att det tar två tryck och ingen plats. Trycken stannar här:
+                     de ska varken dra kortet eller svara på det. -->
+                <div class="card-menu"
+                    (pointerdown)="$event.stopPropagation()"
+                    (mousedown)="$event.stopPropagation()"
+                    (touchstart)="$event.stopPropagation()"
+                    (click)="$event.stopPropagation()"
+                    (keydown)="$event.stopPropagation()">
+                    <button type="button" class="card-menu-btn" aria-label="Mer om kortet"
+                        aria-haspopup="menu" [attr.aria-expanded]="menuOpen" (click)="toggleMenu()">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" />
+                        </svg>
+                    </button>
+                    @if (menuOpen) {
+                    <div class="card-menu-list" role="menu">
+                        <button type="button" role="menuitem" (click)="confirmDiscard()">Ta bort kort</button>
+                    </div>
+                    }
+                </div>
+                }
+
                 @if (choosing) {
                 <!-- Ett vägval: innehållet äger den som lade fram kortet. -->
                 <ng-content />
@@ -61,22 +86,6 @@
             <span class="why-icon" aria-hidden="true">i</span>
             Varför frågar appen?
         </button>
-        }
-    </div>
-    }
-
-    @if (canDiscard) {
-    <!-- Ett omöjligt kort — fel översättning, ett felsvar som också är rätt —
-         går att kasta. Två tryck, så att det inte händer av misstag. -->
-    <div class="why">
-        @if (discarding) {
-        <p class="why-text">Kasta kortet? Ordet kommer inte tillbaka.</p>
-        <div class="discard-choice">
-            <button type="button" class="why-btn" (click)="keepCard()">Behåll</button>
-            <button type="button" class="why-btn why-btn--strong" (click)="confirmDiscard()">Kasta</button>
-        </div>
-        } @else {
-        <button type="button" class="why-btn" (click)="askDiscard()">Kasta kortet</button>
         }
     </div>
     }

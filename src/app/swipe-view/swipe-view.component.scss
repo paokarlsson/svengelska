@@ -168,6 +168,73 @@
    Stämpeln sitter på motsatt sida mot dragriktningen — annars åker den ut ur
    bild precis när den ska läsas. En fylld bricka i kortets bläck, så att den
    läser lika på det gula kortet och det mintgröna. */
+.card-menu {
+    position: absolute;
+    top: calc(var(--card-size) * 0.03);
+    right: calc(var(--card-size) * 0.03);
+    z-index: 2;
+}
+
+.card-menu-btn {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--card-ink);
+    opacity: 0.45;
+    cursor: pointer;
+}
+
+.card-menu-btn:hover,
+.card-menu-btn[aria-expanded='true'] {
+    opacity: 0.85;
+}
+
+.card-menu-btn:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+    opacity: 0.85;
+}
+
+.card-menu-btn svg {
+    width: 1.35rem;
+    height: 1.35rem;
+    fill: currentColor;
+}
+
+.card-menu-list {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    padding: 0.25rem;
+    border-radius: 0.75rem;
+    background: var(--card-ink);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 35%);
+}
+
+.card-menu-list button {
+    display: block;
+    padding: 0.55rem 0.9rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--accent-red);
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.card-menu-list button:focus-visible,
+.card-menu-list button:hover {
+    background: rgb(255 255 255 / 10%);
+}
+
 .stamp {
     position: absolute;
     top: 6%;
@@ -249,21 +316,6 @@
     font-weight: 800;
     font-style: italic;
     line-height: 1;
-}
-
-.why:has(.discard-choice) {
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-1, 0.3rem);
-}
-
-.discard-choice {
-    display: flex;
-    gap: var(--space-2, 0.6rem);
-}
-
-.why-btn--strong {
-    color: var(--accent-red);
 }
 
 .why-text {

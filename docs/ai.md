@@ -116,7 +116,7 @@ En vuxen som klarar `although` i startrundan ska inte möta lågstadiets
 - **Svåra ord kommer tillbaka oavsett lista.** Det gällde redan: varje varv
   börjar med försenade ord ur hela katalogen, och ett ord som går fel hamnar i
   första lådan och kommer tillbaka nästa varv.
-- **Omöjliga kort går att kasta**, med två tryck. Glosan försvinner ur varvet,
+- **Omöjliga kort går att ta bort**, med två tryck: tre prickar i kortets hörn, sedan «Ta bort kort». Glosan försvinner ur varvet,
   repetitionen och listan, och Claude ombeds att inte skriva den igen.
 
 ## Övriga idéer — inte byggda
