@@ -67,7 +67,9 @@ export class ListenViewComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.order = listenOrder(this.words);
-    void this.voice.prefetch(this.words.map((pair) => pair.en));
+    const texts = this.words.map((pair) => pair.en);
+    // Första rösten först: det är den som hörs först.
+    void this.voice.prefetch(texts, 0).then(() => this.voice.prefetch(texts, 1));
     this.tracker.log('listen.start', {
       words: this.words.map((pair) => `${pair.en}=${pair.sv}`),
       voice: this.voice.mode,
@@ -121,7 +123,7 @@ export class ListenViewComponent implements OnInit, OnDestroy {
     this.phase = 'listen';
     this.speaking = true;
     this.changes.markForCheck();
-    await this.voice.say(word.en);
+    await this.voice.say(word.en, this.again ? 1 : 0);
     if (step !== this.step) {
       return;
     }

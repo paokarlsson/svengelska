@@ -308,18 +308,19 @@
             </div>
             @if (hasVoiceKey) {
             @if (voices.length > 1) {
-            <label class="field" for="voice-choice">
-                <span class="field-name">Röst</span>
+            @for (slot of [0, 1]; track slot) {
+            <label class="field" [for]="'voice-choice-' + slot">
+                <span class="field-name">@if (slot === 0) { Röst första gången } @else { Röst andra gången }</span>
             </label>
             <select
-                id="voice-choice"
                 class="text"
-                [value]="voiceId"
-                (change)="setVoice($any($event.target).value)">
+                [id]="'voice-choice-' + slot"
+                (change)="setVoice($any(slot), $any($event.target).value)">
                 @for (option of voices; track option.id) {
-                <option [value]="option.id" [selected]="option.id === voiceId">{{option.name}}</option>
+                <option [value]="option.id" [selected]="option.id === voiceIds[slot]">{{option.name}}</option>
                 }
             </select>
+            }
             }
             <div class="panel-actions">
                 <button type="button" class="ui-btn ui-btn--secondary" (click)="tryVoice()">
@@ -330,8 +331,9 @@
                 </button>
             </div>
             <p class="field-note">
-                Ljudlistorna läses av ElevenLabs. Varje ord läses in en gång och sparas sedan i
-                webbläsaren. {{thousands(voiceCharacters)}} tecken inlästa härifrån.
+                Ljudlistorna läses av ElevenLabs: Brady J första gången ett ord hörs och Sia andra,
+                om de finns under «My Voices» på ElevenLabs-kontot. Varje ord läses in en gång per
+                röst och sparas sedan i webbläsaren. {{thousands(voiceCharacters)}} tecken inlästa härifrån.
             </p>
             } @else {
             <input

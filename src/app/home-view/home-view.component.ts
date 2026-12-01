@@ -63,7 +63,7 @@ import {
 import { TrainingEngine } from '../training/training-engine';
 import { Response, masteryIn } from '../training/word-state';
 import { DeckEntry, SeenOf, withListening } from '../words/listening';
-import { Voice, VoiceError } from '../services/voice';
+import { Voice, VoiceError, VoiceSlot } from '../services/voice';
 import { WordBlock, WordPair } from '../words/word-catalog';
 import { WordLibrary } from '../words/word-library';
 
@@ -594,8 +594,9 @@ export class HomeViewComponent implements OnInit, OnDestroy {
     return this.voice.voices;
   }
 
-  get voiceId(): string {
-    return this.voice.voiceId;
+  /** Rösterna i ljudlistorna: första gången ordet hörs, och andra. */
+  get voiceIds(): [string, string] {
+    return [this.voice.voiceFor(0), this.voice.voiceFor(1)];
   }
 
   get voiceCharacters(): number {
@@ -626,16 +627,16 @@ export class HomeViewComponent implements OnInit, OnDestroy {
     this.tracker.log('setting', { voice: 'none' });
   }
 
-  setVoice(id: string): void {
-    this.voice.setVoice(id);
-    this.tracker.log('setting', { voice: 'choice' });
-    this.tryVoice();
+  setVoice(slot: VoiceSlot, id: string): void {
+    this.voice.setVoice(slot, id);
+    this.tracker.log('setting', { voice: 'choice', slot });
+    this.tryVoice(slot);
   }
 
   /** Läser upp ett ord, så att det går att höra hur det låter. */
-  tryVoice(): void {
+  tryVoice(slot: VoiceSlot = 0): void {
     this.voice.wake();
-    void this.voice.say('Good morning').then(() => {
+    void this.voice.say('Good morning', slot).then(() => {
       this.voiceError = this.voice.lastError;
       this.changes.markForCheck();
     });

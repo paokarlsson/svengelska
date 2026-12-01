@@ -30,8 +30,17 @@ export const DEFAULT_MODEL = 'eleven_multilingual_v2';
  * förinställda röster, som alla konton har.
  */
 export const FALLBACK_VOICE = 'JBFqnCBsd6RMkjVDRZzb';
-/** Rösterna som väljs först om de finns på kontot: tydliga, brittiska. */
-const PREFERRED = ['alice', 'george', 'lily', 'sarah', 'rachel'];
+/**
+ * Rösterna som väljs om de finns på kontot: Brady J läser ordet första
+ * gången, Sia andra. ElevenLabs listar bara röster som lagts till under «My
+ * Voices», så en röst ur biblioteket behöver läggas till där först.
+ */
+export const PREFERRED: readonly [RegExp, RegExp] = [/\bbrady\b/i, /\bsia\b/i];
+/** Reserven när de förvalda saknas: tydliga, brittiska. */
+const SPARE = [/\balice\b/i, /\bgeorge\b/i, /\blily\b/i, /\bsarah\b/i];
+
+/** Vilken av de två rösterna: den första gången ett ord hörs, eller andra. */
+export type VoiceSlot = 0 | 1;
 
 const DB_NAME = 'svengelska-voice';
 const CLIPS = 'clips';
@@ -45,13 +54,16 @@ export interface VoiceOption {
 
 interface VoiceSettings {
   apiKey: string;
+  /** Rösten första gången ett ord hörs. */
   voiceId: string;
+  /** Rösten andra gången. Samma ord i en annan röst är repetition, inte eko. */
+  voiceId2: string;
   modelId: string;
   /** Tecken som skickats för inläsning härifrån — det ElevenLabs tar betalt för. */
   characters: number;
 }
 
-const EMPTY: VoiceSettings = { apiKey: '', voiceId: '', modelId: '', characters: 0 };
+const EMPTY: VoiceSettings = { apiKey: '', voiceId: '', voiceId2: '', modelId: '', characters: 0 };
 
 /** Vem som läser: ElevenLabs, webbläsaren, eller ingen alls. */
 export type VoiceMode = 'eleven' | 'browser' | 'none';
@@ -94,8 +106,10 @@ export class Voice {
     return this.hasKey ? `…${this.settings.apiKey.slice(-4)}` : null;
   }
 
-  get voiceId(): string {
-    return this.settings.voiceId || FALLBACK_VOICE;
+  /** Rösten i en av de två platserna. Den andra faller tillbaka på den första. */
+  voiceFor(slot: VoiceSlot): string {
+    const first = this.settings.voiceId || FALLBACK_VOICE;
+    return slot === 0 ? first : this.settings.voiceId2 || first;
   }
 
   get characters(): number {
@@ -123,8 +137,11 @@ export class Voice {
     this.update({
       apiKey: key,
       modelId: this.settings.modelId || DEFAULT_MODEL,
-      voiceId: this.settings.voiceId || this.pick(),
+      voiceId: this.settings.voiceId || this.pick(0, ''),
     });
+    if (!this.settings.voiceId2) {
+      this.update({ voiceId2: this.pick(1, this.settings.voiceId) });
+    }
   }
 
   clearKey(): void {
@@ -132,8 +149,8 @@ export class Voice {
     this.update({ apiKey: '' });
   }
 
-  setVoice(voiceId: string): void {
-    this.update({ voiceId });
+  setVoice(slot: VoiceSlot, id: string): void {
+    this.update(slot === 0 ? { voiceId: id } : { voiceId2: id });
   }
 
   /** Hämtar kontots röster. Tyst om nyckeln inte får läsa dem. */
@@ -181,7 +198,7 @@ export class Voice {
    * Läser upp ett engelskt ord och väntar tills det är sagt. Går ElevenLabs
    * inte att nå läser webbläsaren i stället, och felet sparas i `lastError`.
    */
-  async say(text: string): Promise<void> {
+  async say(text: string, slot: VoiceSlot = 0): Promise<void> {
     this.stop();
     const turn = this.turn;
     const normal = clipText(text);
@@ -190,7 +207,7 @@ export class Voice {
     }
     if (this.mode === 'eleven') {
       try {
-        const bytes = await this.clip(normal);
+        const bytes = await this.clip(normal, this.voiceFor(slot));
         if (turn !== this.turn) {
           return;
         }
@@ -208,7 +225,7 @@ export class Voice {
   }
 
   /** Läser in orden i förväg, så att de inte behöver vänta på nätet en i taget. */
-  async prefetch(texts: readonly string[]): Promise<void> {
+  async prefetch(texts: readonly string[], slot: VoiceSlot = 0): Promise<void> {
     if (this.mode !== 'eleven') {
       return;
     }
@@ -216,7 +233,7 @@ export class Voice {
     const worker = async () => {
       for (let text = queue.shift(); text !== undefined; text = queue.shift()) {
         try {
-          await this.clip(text);
+          await this.clip(text, this.voiceFor(slot));
         } catch {
           return;
         }
@@ -239,8 +256,8 @@ export class Voice {
   }
 
   /** Klippet för ett ord: ur webbläsaren, eller nyinläst och sparat. */
-  private async clip(text: string): Promise<ArrayBuffer> {
-    const key = `${this.voiceId}/${this.settings.modelId || DEFAULT_MODEL}\n${text}`;
+  private async clip(text: string, voiceId: string): Promise<ArrayBuffer> {
+    const key = `${voiceId}/${this.settings.modelId || DEFAULT_MODEL}\n${text}`;
     const known = this.memory.get(key) ?? (await this.read(key));
     if (known) {
       this.memory.set(key, known);
@@ -248,7 +265,7 @@ export class Voice {
     }
     let pending = this.inflight.get(key);
     if (!pending) {
-      pending = this.fetchClip(text)
+      pending = this.fetchClip(text, voiceId)
         .then((bytes) => {
           this.memory.set(key, bytes);
           void this.write(key, bytes);
@@ -260,7 +277,7 @@ export class Voice {
     return pending;
   }
 
-  private async fetchClip(text: string): Promise<ArrayBuffer> {
+  private async fetchClip(text: string, voiceId: string): Promise<ArrayBuffer> {
     const modelId = this.settings.modelId || DEFAULT_MODEL;
     const body: Record<string, unknown> = { text, model_id: modelId };
     // Ett ensamt «a» eller «die» ska läsas på engelska. Multilingual v2 tar
@@ -269,7 +286,7 @@ export class Voice {
       body['language_code'] = 'en';
     }
     const res = await this.send(
-      `/v1/text-to-speech/${encodeURIComponent(this.voiceId)}?output_format=${FORMAT}`,
+      `/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=${FORMAT}`,
       this.settings.apiKey,
       { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
     );
@@ -326,15 +343,20 @@ export class Voice {
     });
   }
 
-  private pick(): string {
-    const named = (wanted: string) => this.voices.find((v) => v.name.toLowerCase().includes(wanted));
-    for (const wanted of PREFERRED) {
+  /**
+   * Rösten till en plats: den förvalda om den finns på kontot, annars en av
+   * reserverna som inte redan är tagen, annars vilken som helst.
+   */
+  private pick(slot: VoiceSlot, taken: string): string {
+    const free = this.voices.filter((v) => v.id !== taken);
+    const named = (wanted: RegExp) => free.find((v) => wanted.test(v.name));
+    for (const wanted of [PREFERRED[slot], ...SPARE]) {
       const found = named(wanted);
       if (found) {
         return found.id;
       }
     }
-    return this.voices[0]?.id ?? FALLBACK_VOICE;
+    return free[0]?.id ?? taken;
   }
 
   private async send(path: string, apiKey: string, init: RequestInit = {}): Promise<Response> {
@@ -428,6 +450,7 @@ function readSettings(): VoiceSettings {
     return {
       apiKey: typeof parsed.apiKey === 'string' ? parsed.apiKey : '',
       voiceId: typeof parsed.voiceId === 'string' ? parsed.voiceId : '',
+      voiceId2: typeof parsed.voiceId2 === 'string' ? parsed.voiceId2 : '',
       modelId: typeof parsed.modelId === 'string' ? parsed.modelId : '',
       characters: Number(parsed.characters) || 0,
     };
