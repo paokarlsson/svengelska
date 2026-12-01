@@ -85,6 +85,7 @@ varvet är slut.
 | `src/manifest.webmanifest`, `src/sw.js` | Det som gör appen installerbar, och service workern som låter den starta utan nät |
 | `docs/nerskalad.md` | Den nerskalade grenen: vad som göms, vad som tillkommer, var planen fick ge sig |
 | `docs/plan.md` | Appen som helhet: vad som är avgjort, vad som är öppet, vilka konstanter som är gissningar |
+| `docs/ai.md` | Var Claude används, vilken modell som gör vad, och vad som blev av förslaget om personkort och minnesknep |
 
 ## Orden
 
@@ -295,9 +296,9 @@ Det finns två sorter. Ett **personkort** — `Jag gör gärna saker med händer
 och minnesknep ska komma ur. De är skrivna som vanor och inte som omdömen om
 sig själv, för `Jag älskar naturen` säger nästan alla ja till. Personkorten är
 inte personligheten nedan: dragen säger *hur* en lista byggs, personkorten
-*vad* exemplen handlar om. Under ett personkort står en tyst knapp, «Varför
+*vad* exemplen handlar om. Under varje avbrott står en tyst knapp, «Varför
 frågar appen?», som fäller upp en mening om vad svaret används till — ett kort
-om vanor mitt bland glosorna kan annars kännas som en konstig fråga. Ett
+om en själv mitt bland glosorna kan annars kännas som en konstig fråga. Ett
 **upplevelsekort** — resten av det här avsnittet —
 öppnar ett ämne.
 

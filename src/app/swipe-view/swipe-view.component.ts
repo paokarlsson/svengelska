@@ -35,6 +35,7 @@ import {
   OnChanges,
   OnDestroy,
   Output,
+  ElementRef,
   ViewChild,
   inject,
 } from '@angular/core';
@@ -59,9 +60,9 @@ export type SwipeCard =
       kind: 'ask';
       text: string;
       /**
-       * Om kortet ska kunna förklara sig. Sätts på personkorten — «Jag är
-       * oftast ute på helgerna» — som annars kan kännas som en konstig fråga
-       * mitt bland glosorna. Se `intro/breaks.ts`.
+       * Om kortet ska kunna förklara sig. Sätts på avbrotten — «Jag är oftast
+       * ute på helgerna», «Jag har klappat en ko» — som annars kan kännas som
+       * en konstig fråga mitt bland glosorna. Se `intro/breaks.ts`.
        */
       why?: boolean;
     }
@@ -202,10 +203,11 @@ export class SwipeViewComponent implements OnChanges, OnDestroy {
   @Output() readonly tapped = new EventEmitter<void>();
 
   @ViewChild(CdkDrag) private drag?: CdkDrag;
+  @ViewChild('face') private face?: ElementRef<HTMLElement>;
 
   /** `asking` för frågan, `revealed` när facit ligger uppe i återkalla. */
   phase: 'asking' | 'revealed' = 'asking';
-  /** Om förklaringen under ett personkort är uppfälld. */
+  /** Om förklaringen under ett avbrott är uppfälld. */
   explaining = false;
 
   /** -1 helt åt vänster, 0 i vila, +1 helt åt höger. */
@@ -256,12 +258,16 @@ export class SwipeViewComponent implements OnChanges, OnDestroy {
   }
 
   /**
-   * Fäller upp förklaringen under ett personkort. Svarar inte och rör inte
+   * Fäller upp förklaringen under ett avbrott. Svarar inte och rör inte
    * kortet — den som läst kan svepa som vanligt, eller hoppa över.
+   *
+   * Knappen försvinner när texten fälls upp, och fokus med den. Det läggs
+   * tillbaka på kortet, så att piltangenterna svarar direkt igen.
    */
   explain(): void {
     this.explaining = true;
     this.tracker.log('tap', { on: 'why' });
+    this.face?.nativeElement.focus();
   }
 
   /**

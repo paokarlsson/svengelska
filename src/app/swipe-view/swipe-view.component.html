@@ -8,7 +8,7 @@
             [cdkDragDisabled]="locked || thinking" [class.is-instant]="instant"
             (cdkDragMoved)="dragMoved($event)" (cdkDragEnded)="dragEnd($event)">
 
-            <div class="game-card"
+            <div #face class="game-card"
                 [class.game-card--mint]="mint"
                 [class.game-card--face]="choosing"
                 [class.game-card--leaving-right]="leaving === 'right'"
@@ -47,8 +47,8 @@
     </div>
 
     @if (explainable) {
-    <!-- Ett personkort kan kännas som en konstig fråga mitt bland glosorna.
-         Det får förklara sig, men bara för den som frågar. -->
+    <!-- Ett avbrott kan kännas som en konstig fråga mitt bland glosorna. Det
+         får förklara sig, men bara för den som frågar. -->
     <div class="why">
         @if (explaining) {
         <p class="why-text">
