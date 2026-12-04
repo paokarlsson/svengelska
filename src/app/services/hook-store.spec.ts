@@ -20,6 +20,8 @@ describe('HookStore', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.resetTestingModule();
+    // Appen som den är utan server: då är det den egna nyckeln som avgör.
+    TestBed.inject(ApiKeyStore).viaBackend = false;
     hooks = TestBed.inject(HookStore);
     sent = [];
     reply = { en: 'The cow, although tired, kept walking.', sv: 'Kon, fast trött, fortsatte gå.' };

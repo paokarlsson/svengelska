@@ -12,6 +12,8 @@ export type WriteFailure =
   | 'no-wish'
   | 'bad-key'
   | 'busy'
+  /** Serverns dagsbudget är slut — se `backend.ts`. */
+  | 'spent'
   | 'offline'
   | 'refused'
   | 'unreadable'

@@ -1,14 +1,18 @@
 /**
  * Rösten: engelskan uppläst, för ljudlistorna.
  *
- * Två vägar, den bästa först. Med en ElevenLabs-nyckel läses orden in med en
- * riktig röst, och varje ord läses in en gång — klippet sparas i webbläsaren
- * och spelas därifrån nästa gång. Utan nyckel läser webbläsarens egen röst,
- * som finns nästan överallt men låter som den gör.
+ * Två vägar, den bästa först. ElevenLabs läser orden med en riktig röst, och
+ * varje ord läses in en gång — klippet sparas i webbläsaren och spelas
+ * därifrån nästa gång. Går ElevenLabs inte att nå läser webbläsarens egen
+ * röst, som finns nästan överallt men låter som den gör.
  *
- * Nyckeln ligger som Anthropic-nyckeln: under en egen post i `localStorage`,
- * utanför framstegsdokumentet, och följer aldrig med en export. Den lämnar
- * webbläsaren på ett enda ställe — anropen till ElevenLabs här nedan.
+ * Till ElevenLabs går det också två vägar. Utan egen nyckel går anropen via
+ * appens server, som håller nyckeln och sparar varje inläst ord åt alla
+ * (`backend.ts`). Med en egen nyckel går de direkt till ElevenLabs.
+ *
+ * Den egna nyckeln ligger som Anthropic-nyckeln: under en egen post i
+ * `localStorage`, utanför framstegsdokumentet, och följer aldrig med en export.
+ * Den lämnar webbläsaren på ett enda ställe — anropen till ElevenLabs här nedan.
  *
  * Uppspelningen går genom Web Audio och inte genom ett `<audio>`: en telefon
  * spelar bara ljud som en tumme satt igång, och ett `AudioContext` som väckts
@@ -17,6 +21,7 @@
  */
 import { Injectable } from '@angular/core';
 import { cleanKey } from './api-key-store';
+import { BACKEND_URL, BUDGET_ERROR, VOICE_URL } from './backend';
 
 export const VOICE_KEY = 'svengelska-voice';
 
@@ -96,9 +101,17 @@ export class Voice {
   voices: VoiceOption[] = [];
   /** Senaste felet från ElevenLabs, för den som undrar varför det låter annorlunda. */
   lastError: string | null = null;
+  /** Valet av röster via servern, medan det pågår och när det är gjort. */
+  private settled: Promise<void> | null = null;
 
+  /** Om en egen nyckel är inlagd. */
   get hasKey(): boolean {
     return this.settings.apiKey !== '';
+  }
+
+  /** Om ElevenLabs nås via appens server: ingen egen nyckel, och servern finns. */
+  get viaBackend(): boolean {
+    return !this.hasKey && BACKEND_URL !== '';
   }
 
   /** Nyckelns sista tecken, så att det syns vilken som ligger inne. */
@@ -117,7 +130,7 @@ export class Voice {
   }
 
   get mode(): VoiceMode {
-    if (this.hasKey) {
+    if (this.hasKey || this.viaBackend) {
       return 'eleven';
     }
     return typeof speechSynthesis !== 'undefined' ? 'browser' : 'none';
@@ -149,13 +162,39 @@ export class Voice {
     this.update({ apiKey: '' });
   }
 
+  /**
+   * Väljer röster första gången ljudet går via servern. Med egen nyckel görs
+   * valet när nyckeln sparas; här finns inget sådant tillfälle, så det görs
+   * före första ordet. Går rösterna inte att läsa blir det reservrösten.
+   */
+  private settle(): Promise<void> {
+    if (!this.viaBackend || this.settings.voiceId) {
+      return Promise.resolve();
+    }
+    this.settled ??= this.refresh().then(
+      () => {
+        if (this.voices.length === 0) {
+          return;
+        }
+        const first = this.pick(0, '');
+        this.update({
+          voiceId: first,
+          voiceId2: this.settings.voiceId2 || this.pick(1, first),
+          modelId: this.settings.modelId || DEFAULT_MODEL,
+        });
+      },
+      () => undefined,
+    );
+    return this.settled;
+  }
+
   setVoice(slot: VoiceSlot, id: string): void {
     this.update(slot === 0 ? { voiceId: id } : { voiceId2: id });
   }
 
   /** Hämtar kontots röster. Tyst om nyckeln inte får läsa dem. */
   async refresh(apiKey = this.settings.apiKey): Promise<void> {
-    if (!apiKey) {
+    if (!apiKey && !this.viaBackend) {
       return;
     }
     try {
@@ -207,6 +246,7 @@ export class Voice {
     }
     if (this.mode === 'eleven') {
       try {
+        await this.settle();
         const bytes = await this.clip(normal, this.voiceFor(slot));
         if (turn !== this.turn) {
           return;
@@ -230,6 +270,7 @@ export class Voice {
       return;
     }
     const queue = [...new Set(texts.map(clipText))].filter((t) => t !== '');
+    await this.settle();
     const worker = async () => {
       for (let text = queue.shift(); text !== undefined; text = queue.shift()) {
         try {
@@ -359,13 +400,19 @@ export class Voice {
     return free[0]?.id ?? taken;
   }
 
+  /**
+   * Ett anrop till ElevenLabs. Med en nyckel går det direkt dit; utan går det
+   * via appens server, som har samma sökvägar och lägger på sin nyckel.
+   */
   private async send(path: string, apiKey: string, init: RequestInit = {}): Promise<Response> {
     let res: Response;
     try {
-      res = await fetch(API + path, {
-        ...init,
-        headers: { ...(init.headers as Record<string, string>), 'xi-api-key': apiKey },
-      });
+      res = apiKey
+        ? await fetch(API + path, {
+            ...init,
+            headers: { ...(init.headers as Record<string, string>), 'xi-api-key': apiKey },
+          })
+        : await fetch(VOICE_URL + path, init);
     } catch {
       throw new VoiceError('Kom inte fram till ElevenLabs. Kontrollera uppkopplingen.');
     }
@@ -373,11 +420,16 @@ export class Voice {
       return res;
     }
     let detail = '';
+    let status = '';
     try {
-      const json = (await res.json()) as { detail?: { message?: string } | string };
+      const json = (await res.json()) as { detail?: { status?: string; message?: string } | string };
       detail = typeof json.detail === 'string' ? json.detail : (json.detail?.message ?? '');
+      status = typeof json.detail === 'string' ? '' : (json.detail?.status ?? '');
     } catch {
       // Inget läsbart svar.
+    }
+    if (status === BUDGET_ERROR) {
+      throw new VoiceError('Appens dagsbudget för ljud är slut. Webbläsarens röst läser till midnatt (UTC).');
     }
     const said = detail ? ` ElevenLabs säger: «${detail}»` : '';
     if (res.status === 401 && !/permission/i.test(detail)) {

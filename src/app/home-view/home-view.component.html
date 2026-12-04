@@ -264,9 +264,9 @@
                  var den läggs in letar under Inställningar. -->
             <div class="field">
                 <span class="field-name">Anthropic-nyckel</span>
-                <span class="key-hint">@if (hasKey) { {{keyHint}} } @else { saknas }</span>
+                <span class="key-hint">@if (hasOwnKey) { {{keyHint}} } @else if (hasKey) { behövs inte } @else { saknas }</span>
             </div>
-            @if (hasKey) {
+            @if (hasOwnKey) {
             <div class="panel-actions">
                 <button type="button" class="ui-btn ui-btn--quiet" (click)="forgetKey()">
                     Ta bort nyckeln
@@ -296,17 +296,23 @@
                 </button>
             </div>
             <p class="field-note">
+                @if (hasKey) {
+                Appen skriver med Claude genom sin egen server, så ingen nyckel behövs. Servern
+                har en dagsbudget som delas av alla. Lägger du in en egen nyckel används den i
+                stället, direkt mot Anthropic. Den sparas bara i den här webbläsaren.
+                } @else {
                 Behövs för att appen ska kunna skriva nya listor med Claude. Den sparas bara i den
                 här webbläsaren och skickas bara till Anthropic.
+                }
             </p>
             }
 
-            <!-- Rösten i ljudlistorna. Utan nyckel läser webbläsaren. -->
+            <!-- Rösten i ljudlistorna. Utan både server och nyckel läser webbläsaren. -->
             <div class="field">
                 <span class="field-name">ElevenLabs-nyckel</span>
-                <span class="key-hint">@if (hasVoiceKey) { {{voiceHint}} } @else { saknas }</span>
+                <span class="key-hint">@if (hasVoiceKey) { {{voiceHint}} } @else if (voiceViaBackend) { behövs inte } @else { saknas }</span>
             </div>
-            @if (hasVoiceKey) {
+            @if (hasVoiceKey || voiceViaBackend) {
             @if (voices.length > 1) {
             @for (slot of [0, 1]; track slot) {
             <label class="field" [for]="'voice-choice-' + slot">
@@ -326,16 +332,19 @@
                 <button type="button" class="ui-btn ui-btn--secondary" (click)="tryVoice()">
                     Provlyssna
                 </button>
+                @if (hasVoiceKey) {
                 <button type="button" class="ui-btn ui-btn--quiet" (click)="forgetVoiceKey()">
                     Ta bort nyckeln
                 </button>
+                }
             </div>
             <p class="field-note">
                 Ljudlistorna läses av ElevenLabs: Brady J första gången ett ord hörs och Sia andra,
                 om de finns under «My Voices» på ElevenLabs-kontot. Varje ord läses in en gång per
                 röst och sparas sedan i webbläsaren. {{thousands(voiceCharacters)}} tecken inlästa härifrån.
             </p>
-            } @else {
+            }
+            @if (!hasVoiceKey) {
             <input
                 #voiceKey
                 id="voice-key"
@@ -353,14 +362,21 @@
                     (click)="saveVoiceKey(voiceKey.value)">
                     @if (savingVoice) { Prövar … } @else { Spara nyckeln }
                 </button>
+                @if (!voiceViaBackend) {
                 <button type="button" class="ui-btn ui-btn--quiet" (click)="tryVoice()">
                     Provlyssna
                 </button>
+                }
             </div>
             <p class="field-note">
+                @if (voiceViaBackend) {
+                Rösten kommer genom appens server, så ingen nyckel behövs. Lägger du in en egen
+                används den i stället, direkt mot ElevenLabs. Den sparas bara i den här webbläsaren.
+                } @else {
                 Ljudlistorna läser upp engelskan. Utan nyckel gör webbläsaren det, med sin egen
                 röst. Med en ElevenLabs-nyckel låter det som en människa. Nyckeln sparas bara i
                 den här webbläsaren och skickas bara till ElevenLabs.
+                }
             </p>
             }
             @if (voiceError; as problem) {

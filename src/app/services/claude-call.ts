@@ -5,10 +5,11 @@
  * ber om en lista — se `list-writer.ts`. SDK:n är större än resten av appen
  * tillsammans, och den som bara övar ska inte hämta den.
  *
- * Anropet går direkt från webbläsaren, eftersom appen inte har någon server.
- * Det är vad `dangerouslyAllowBrowser` säger ja till, och namnet är befogat i
- * det allmänna fallet: en nyckel som bakas in i en webbsida kan läsas av alla
- * som öppnar den. Här är nyckeln användarens egen, inklistrad i den egna
+ * Anropet går från webbläsaren, och det är vad `dangerouslyAllowBrowser` säger
+ * ja till. Namnet är befogat i det allmänna fallet: en nyckel som bakas in i
+ * en webbsida kan läsas av alla som öppnar den. Här finns ingen nyckel i sidan.
+ * Antingen går anropet via appens server, som lägger på sin nyckel först där
+ * (`backend.ts`), eller så är nyckeln användarens egen, inklistrad i den egna
  * webbläsaren, och når aldrig någon annan än Anthropic.
  */
 import Anthropic from '@anthropic-ai/sdk';
@@ -17,6 +18,7 @@ import { FOLLOW_UP_INSTRUCTIONS, FOLLOW_UP_SCHEMA } from '../intro/follow-up';
 import { INTRO_INSTRUCTIONS, INTRO_SCHEMA } from '../intro/intro-writing';
 import { HOOK_INSTRUCTIONS, HOOK_SCHEMA } from '../words/memory-hook';
 import { LIST_INSTRUCTIONS, LIST_SCHEMA } from '../words/generated-list';
+import { BUDGET_ERROR, CLAUDE_URL, VIA_BACKEND } from './backend';
 import { ListWriteError } from './list-write-error';
 
 /**
@@ -44,9 +46,17 @@ export type TaskName = 'list' | 'followup' | 'intro' | 'break' | 'hook';
  */
 const TIMEOUT_MS = 120_000;
 
-/** Klienten för en nyckel. */
+/**
+ * Klienten för en nyckel. Med märket för «via servern» pekas den om till
+ * appens server; med en egen nyckel går den direkt till Anthropic.
+ */
 export function connect(apiKey: string): Anthropic {
-  return new Anthropic({ apiKey, dangerouslyAllowBrowser: true, timeout: TIMEOUT_MS });
+  return new Anthropic({
+    apiKey,
+    ...(apiKey === VIA_BACKEND ? { baseURL: CLAUDE_URL } : {}),
+    dangerouslyAllowBrowser: true,
+    timeout: TIMEOUT_MS,
+  });
 }
 
 /** Vad som skiljer ett uppdrag från ett annat: modellen, instruktionen, formen och hur länge modellen tänker. */
@@ -256,6 +266,10 @@ function failureFor(error: unknown): ListWriteError {
     error instanceof Anthropic.PermissionDeniedError
   ) {
     return new ListWriteError('bad-key');
+  }
+  // Serverns eget besked, inte ett av Anthropics — därför utanför SDK:ns typer.
+  if (error instanceof Anthropic.RateLimitError && (error.type as string | null) === BUDGET_ERROR) {
+    return new ListWriteError('spent');
   }
   if (error instanceof Anthropic.RateLimitError || error instanceof Anthropic.InternalServerError) {
     return new ListWriteError('busy');

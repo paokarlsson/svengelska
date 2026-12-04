@@ -18,6 +18,8 @@ describe('BreakDeck', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.resetTestingModule();
+    // Appen som den är utan server: då är det den egna nyckeln som avgör.
+    TestBed.inject(ApiKeyStore).viaBackend = false;
     deck = TestBed.inject(BreakDeck);
     profiles = TestBed.inject(ProfileStore);
     sent = [];
