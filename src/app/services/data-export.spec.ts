@@ -86,11 +86,12 @@ describe('exportText', () => {
     expect(exportText(sources())).not.toMatch(/\n| {2}/);
   });
 
-  // Det enda i appen som är en hemlighet. Exporten byggs ur framstegen,
-  // profilen och listorna, och nyckeln har ingen väg in i någon av dem.
-  it('innehåller aldrig nyckeln', () => {
+  // En nyckel från när appen tog egna nycklar har ingen väg in i exporten,
+  // och tas dessutom bort så fort lagret används.
+  it('innehåller aldrig en gammal nyckel', () => {
     localStorage.clear();
-    new ApiKeyStore().save('sk-ant-hemlig-1234');
+    localStorage.setItem(API_KEY_KEY, 'sk-ant-hemlig-1234');
+    new ApiKeyStore();
 
     const text = exportText(sources());
 

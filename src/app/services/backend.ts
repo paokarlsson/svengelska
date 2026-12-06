@@ -11,10 +11,11 @@
  * modellerna appen använder, och har en dagsbudget. När den är slut svarar den
  * 429 till midnatt (UTC) — se `spent` i `list-write-error.ts`.
  *
- * Den som lagt in en egen nyckel går förbi allt det här: då går anropen direkt
- * till Anthropic och ElevenLabs, som innan servern fanns.
+ * Appen har inga egna nycklar. Ljudklipp som bara finns i webbläsaren kan
+ * skickas upp till servern (`Voice.upload()`).
  *
- * Tom adress stänger av servern. Då krävs egen nyckel, som förut.
+ * Tom adress stänger av servern. Då skriver appen inga nya listor och
+ * webbläsaren läser upp orden med sin egen röst.
  */
 export const BACKEND_URL: string = 'https://the-driver-voice.passanger-voice.workers.dev';
 

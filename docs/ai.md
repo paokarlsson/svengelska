@@ -10,8 +10,8 @@ Svengelska anropar Claude för fem uppdrag, alla genom `claude-call.ts` med ett
 JSON-schema:
 
 Anropen går via appens server, som håller nyckeln (`services/backend.ts`, och
-«Appens server» i README), eller direkt till Anthropic för den som lagt in en
-egen. «Med nyckel» nedan betyder endera.
+«Appens server» i README). Appen har inga egna nycklar; «med nyckel» nedan
+betyder att servern finns.
 
 | Uppdrag | Vad Claude gör | Modell | Ansträngning |
 | --- | --- | --- | --- |
@@ -113,7 +113,7 @@ En vuxen som klarar `although` i startrundan ska inte möta lågstadiets
 `sunny = soligt`, och det ska alltid finnas något att börja på.
 
 - **Utan nyckel** säger startsidan det rakt ut när listan ligger två steg
-  eller mer under nivån, och erbjuder en väg till en nyckel.
+  eller mer under nivån.
 - **Med nyckel** ser AI till att det alltid finns minst tre oprövade listor
   på lagom nivå. Börjar man på en skrivs en ny i bakgrunden. Inbyggda listor
   som är för lätta döljs. Egna listor döljs aldrig.

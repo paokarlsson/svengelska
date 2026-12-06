@@ -32,7 +32,7 @@ describe('HookStore', () => {
   });
 
   const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
-  const withKey = () => TestBed.inject(ApiKeyStore).save('sk-ant-test');
+  const withKey = () => TestBed.inject(ApiKeyStore).viaBackend = true;
 
   it('gör ingenting utan nyckel', async () => {
     expect(hooks.after(statement, 'miss', ['miss', 'miss'])).toBeNull();

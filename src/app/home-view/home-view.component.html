@@ -71,24 +71,19 @@
     </app-swipe-view>
 
     @if (tooEasy) {
-    <!-- Listan ligger långt under nivån. Utan nyckel är det i regel byggets
+    <!-- Listan ligger långt under nivån. Utan server är det i regel byggets
          lågstadielistor, och då ska det sägas rakt ut i stället för tyst. -->
     <div class="too-easy" role="note">
         <p>
             Den här listan är nog för lätt för dig. Startfrågorna visade att du klarar
             betydligt svårare ord.
             @if (!hasKey && !offline) {
-            Listorna som följer med appen är gjorda för lågstadiet. Med en Anthropic-nyckel
-            skriver appen listor på din nivå.
+            Listorna som följer med appen är gjorda för lågstadiet.
             }
         </p>
         @if (hasKey || offline) {
         <button type="button" class="ui-btn ui-btn--secondary" (click)="surprise()">
             Välj en lista på min nivå
-        </button>
-        } @else {
-        <button type="button" class="ui-btn ui-btn--secondary" (click)="offerKey()">
-            Lägg in en nyckel
         </button>
         }
     </div>
@@ -154,36 +149,21 @@
         }
         } @else {
         @if (offline) {
-        <!-- Utan nyckel: listor Claude skrivit tidigare, ur banken. -->
+        <!-- Utan server: listor Claude skrivit tidigare, ur banken. -->
         <div class="panel-actions">
             <button type="button" class="ui-btn ui-btn--primary" (click)="surprise()">
                 Välj åt mig
             </button>
         </div>
         <p class="field-note">
-            Utan nyckel väljer appen bland listor som Claude skrivit tidigare, efter din nivå
-            @if (hasProfile) { och det du svarat i startfrågorna }. Med en nyckel skrivs en ny åt dig.
+            Appens server är avstängd just nu, så appen väljer bland listor som Claude skrivit
+            tidigare, efter din nivå @if (hasProfile) { och det du svarat i startfrågorna }.
+        </p>
+        } @else {
+        <p class="field-note">
+            Appens server är avstängd just nu, så nya listor går inte att skriva.
         </p>
         }
-        <label class="field-name" for="api-key">Anthropic-nyckel</label>
-        <input
-            #key
-            id="api-key"
-            class="text"
-            type="password"
-            autocomplete="off"
-            spellcheck="false"
-            placeholder="sk-ant-…" />
-        <div class="panel-actions">
-            <button type="button" class="ui-btn ui-btn--primary" (click)="saveKey(key.value)">
-                Spara nyckeln
-            </button>
-        </div>
-        <p class="field-note">
-            Appen skriver listor med Claude och behöver din egen nyckel för det. Den sparas bara i
-            den här webbläsaren och skickas bara till Anthropic. Varje lista dras från ditt
-            Anthropic-konto.
-        </p>
         }
 
         @if (writeError; as problem) {
@@ -260,59 +240,8 @@
             </ul>
             }
 
-            <!-- Nyckeln står alltid här, också när den saknas. Den som letar efter
-                 var den läggs in letar under Inställningar. -->
-            <div class="field">
-                <span class="field-name">Anthropic-nyckel</span>
-                <span class="key-hint">@if (hasOwnKey) { {{keyHint}} } @else if (hasKey) { behövs inte } @else { saknas }</span>
-            </div>
-            @if (hasOwnKey) {
-            <div class="panel-actions">
-                <button type="button" class="ui-btn ui-btn--quiet" (click)="forgetKey()">
-                    Ta bort nyckeln
-                </button>
-            </div>
-            <p class="field-note">
-                Dela appen med en nyckel: skicka adressen med <code>#key=</code> och nyckeln sist.
-                Den sparas hos mottagaren och tas bort ur adressen direkt. Använd en kortlivad
-                nyckel med egen utgiftsgräns — den som har länken kan använda nyckeln.
-            </p>
-            } @else {
-            <input
-                #settingsKey
-                id="settings-api-key"
-                class="text"
-                type="password"
-                autocomplete="off"
-                spellcheck="false"
-                aria-label="Anthropic-nyckel"
-                placeholder="sk-ant-…" />
-            <div class="panel-actions">
-                <button
-                    type="button"
-                    class="ui-btn ui-btn--primary"
-                    (click)="saveKey(settingsKey.value)">
-                    Spara nyckeln
-                </button>
-            </div>
-            <p class="field-note">
-                @if (hasKey) {
-                Appen skriver med Claude genom sin egen server, så ingen nyckel behövs. Servern
-                har en dagsbudget som delas av alla. Lägger du in en egen nyckel används den i
-                stället, direkt mot Anthropic. Den sparas bara i den här webbläsaren.
-                } @else {
-                Behövs för att appen ska kunna skriva nya listor med Claude. Den sparas bara i den
-                här webbläsaren och skickas bara till Anthropic.
-                }
-            </p>
-            }
-
-            <!-- Rösten i ljudlistorna. Utan både server och nyckel läser webbläsaren. -->
-            <div class="field">
-                <span class="field-name">ElevenLabs-nyckel</span>
-                <span class="key-hint">@if (hasVoiceKey) { {{voiceHint}} } @else if (voiceViaBackend) { behövs inte } @else { saknas }</span>
-            </div>
-            @if (hasVoiceKey || voiceViaBackend) {
+            <!-- Rösten i ljudlistorna. Utan server läser webbläsaren. -->
+            @if (voiceViaBackend) {
             @if (voices.length > 1) {
             @for (slot of [0, 1]; track slot) {
             <label class="field" [for]="'voice-choice-' + slot">
@@ -332,93 +261,42 @@
                 <button type="button" class="ui-btn ui-btn--secondary" (click)="tryVoice()">
                     Provlyssna
                 </button>
-                @if (hasVoiceKey) {
-                <button type="button" class="ui-btn ui-btn--quiet" (click)="forgetVoiceKey()">
-                    Ta bort nyckeln
-                </button>
-                }
             </div>
             <p class="field-note">
-                Ljudlistorna läses av ElevenLabs: Brady J första gången ett ord hörs och Sia andra,
-                om de finns under «My Voices» på ElevenLabs-kontot. Varje ord läses in en gång per
-                röst och sparas sedan i webbläsaren. {{thousands(voiceCharacters)}} tecken inlästa härifrån.
+                Ljudlistorna läses av ElevenLabs genom appens server: Brady J första gången ett ord
+                hörs och Sia andra. Varje ord läses in en gång per röst.
             </p>
-            }
-            @if (!hasVoiceKey) {
-            <input
-                #voiceKey
-                id="voice-key"
-                class="text"
-                type="password"
-                autocomplete="off"
-                spellcheck="false"
-                aria-label="ElevenLabs-nyckel"
-                placeholder="sk_…" />
+
+            <!-- Klipp som lästs in förr och bara finns här. Skickas de upp
+                 ligger de på servern åt alla, och behöver inte läsas in igen. -->
+            @if (localClips) {
+            <div class="field">
+                <span class="field-name">Ljud i webbläsaren</span>
+                <span class="field-value">{{thousands(localClips)}} klipp</span>
+            </div>
             <div class="panel-actions">
                 <button
                     type="button"
-                    class="ui-btn ui-btn--primary"
-                    [disabled]="savingVoice"
-                    (click)="saveVoiceKey(voiceKey.value)">
-                    @if (savingVoice) { Prövar … } @else { Spara nyckeln }
+                    class="ui-btn ui-btn--secondary"
+                    [disabled]="uploading"
+                    (click)="uploadClips()">
+                    Skicka ljudet till servern
                 </button>
-                @if (!voiceViaBackend) {
-                <button type="button" class="ui-btn ui-btn--quiet" (click)="tryVoice()">
-                    Provlyssna
-                </button>
-                }
             </div>
-            <p class="field-note">
-                @if (voiceViaBackend) {
-                Rösten kommer genom appens server, så ingen nyckel behövs. Lägger du in en egen
-                används den i stället, direkt mot ElevenLabs. Den sparas bara i den här webbläsaren.
-                } @else {
-                Ljudlistorna läser upp engelskan. Utan nyckel gör webbläsaren det, med sin egen
-                röst. Med en ElevenLabs-nyckel låter det som en människa. Nyckeln sparas bara i
-                den här webbläsaren och skickas bara till ElevenLabs.
+            <p class="field-note" [attr.role]="uploadStatus ? 'status' : null">
+                @if (uploadStatus) { {{uploadStatus}} } @else {
+                Klippen som sparats i den här webbläsaren läggs på appens server, så att de inte
+                behöver läsas in igen. Det som redan finns där rörs inte.
                 }
+            </p>
+            }
+            } @else {
+            <p class="field-note">
+                Appens server är avstängd, så webbläsaren läser upp engelskan med sin egen röst.
             </p>
             }
             @if (voiceError; as problem) {
             <p class="problem" role="alert">{{problem}}</p>
-            }
-
-            <!-- Vad Claude kostat med den här nyckeln. Står också utan nyckel: den
-                 som tagit bort sin nyckel kan vilja veta vad den kostade. -->
-            <div class="field">
-                <span class="field-name">Kostnad för Claude</span>
-                <span class="field-value">{{dollars(costs.usd)}}</span>
-            </div>
-            @if (costs.calls > 0) {
-            <p class="field-note">
-                {{costs.calls}} anrop sedan {{sinceText}} — {{thousands(costs.input)}} tokens in,
-                {{thousands(costs.output)}} ut.
-            </p>
-            <dl class="costs">
-                @for (row of costRows; track row.name) {
-                <div>
-                    <dt>{{row.name}}</dt>
-                    <dd>{{row.calls}} st · {{dollars(row.usd)}}
-                        @if (row.calls > 1) { <span class="costs-each">({{dollars(row.usd / row.calls)}} st)</span> }
-                    </dd>
-                </div>
-                }
-            </dl>
-            }
-            <p class="field-note">
-                Uppskattat ur hur många tokens varje svar kostade, gånger Anthropics listpris
-                ({{priceText}}). Det som gäller är fakturan i Anthropics konsol.
-                @if (costs.guessed > 0) {
-                {{costs.guessed}} svar kom från en modell utan känt pris och räknades på
-                standardmodellens.
-                }
-            </p>
-            @if (costs.calls > 0) {
-            <div class="panel-actions">
-                <button type="button" class="ui-btn ui-btn--quiet" (click)="resetCosts()">
-                    Nollställ räknaren
-                </button>
-            </div>
             }
 
             <div class="field">
@@ -470,7 +348,7 @@
             <p class="field-note">
                 Filen bär både datat och loggen, och är det enklaste att bifoga. «Kopiera data» är
                 den korta sammanfattningen: läget per ord, tempot, profilen och listorna.
-                Anthropic-nyckeln följer aldrig med i något av dem.
+                Inga nycklar följer med i något av dem.
             </p>
             <div class="panel-actions">
                 <button type="button" class="ui-btn ui-btn--quiet" (click)="clearLog()">
@@ -497,7 +375,7 @@
         <h2 class="ui-title" id="reset-title">Börja om från början?</h2>
         <p class="tagline">
             Framstegen, svaren på startfrågorna och dina egna listor försvinner, och appen börjar om
-            med startfrågorna. Nyckeln och loggen ligger kvar. Det går inte att ångra.
+            med startfrågorna. Loggen ligger kvar. Det går inte att ångra.
         </p>
         <div class="modal-actions">
             <button type="button" class="ui-btn ui-btn--danger" (click)="reset()">Börja om</button>

@@ -50,7 +50,7 @@ varvet är slut.
 | `src/app/words/generated-list.ts` | En lista som appen skriver själv: uppdraget till modellen, och vad som godtas av svaret |
 | `src/app/services/list-writer.ts`, `claude-call.ts` | Önskemål in, lista ut — och det enda anropet till Anthropic |
 | `src/app/services/backend.ts` | Adressen till appens server, som håller nycklarna till Claude och ElevenLabs |
-| `src/app/services/api-key-store.ts`, `list-store.ts`, `profile-store.ts` | Var den egna nyckeln, de egna listorna och profilen ligger |
+| `src/app/services/api-key-store.ts`, `list-store.ts`, `profile-store.ts` | Vägen till Claude via servern (och bortstädningen av en gammal egen nyckel), de egna listorna och profilen |
 | `src/app/intro/` | Startrundan: korten som lär känna den som övar, och profilen de blir |
 | `src/app/intro/skill.ts`, `personality.ts` | Nivån och personligheten som de spåras: startrundan först, varven sedan |
 | `src/app/intro/breaks.ts`, `intro/areas.ts`, `services/break-deck.ts` | Avbrotten: något helt annat mitt bland orden, områdena de sprids över, och vad som byggs vidare på dem |
@@ -58,7 +58,7 @@ varvet är slut.
 | `src/app/intro/intro-writing.ts`, `services/intro-writer.ts` | Startrundans påståenden skrivna av Claude, när det finns en nyckel |
 | `src/app/words/practice-summary.ts` | Hur övningen gått — svåra ord, ord som sitter, tidsåtgång — som Claude får läsa det |
 | `src/app/services/ai.ts` | Varje anrop till Claude, och loggen av det |
-| `src/app/services/shared-key.ts` | Nyckeln i en delad länk, i klartext eller base64: läses före start och tas bort ur adressen |
+| `src/app/services/shared-key.ts` | En nyckel i en gammal delad länk: tas bort ur adressen före start, används inte |
 | `src/app/services/ai-cost.ts` | Vad Claude kostat: priserna, räkningen per anrop och räknaren under Inställningar |
 | `src/app/offline/` | Banken med det Claude skrivit tidigare, och hur appen väljer ur den utan nyckel |
 | `scripts/harvest-ai.mjs` | Skördar listor, påståenden och avbrott ur exporterade filer till banken |
@@ -79,7 +79,7 @@ varvet är slut.
 | `src/app/match-view/`, `src/app/write-view/` | Steg 1 och 4. Avstängda av `scope.ts`, kvar i koden |
 | `src/app/entry-picker/`, `src/app/training/entry.ts` | Ingångsvalet. Avstängt av samma skäl — en dörr är inget val |
 | `src/app/words/listening.ts`, `src/app/listen-view/` | Ljudlistorna: var femte kort i bunten, ord som håller på att sätta sig, upplästa på engelska och sedan visade på svenska. Mäts inte |
-| `src/app/services/voice.ts` | Rösten: ElevenLabs via appens server eller med egen nyckel, klippen sparade i webbläsaren — annars webbläsarens egen röst |
+| `src/app/services/voice.ts` | Rösten: ElevenLabs via appens server, klippen sparade i webbläsaren och möjliga att skicka upp till servern — annars webbläsarens egen röst |
 | `src/app/swipe-view/` | Kortet: tre riktningar, inga knappar, och reglerna för när ett drag är ett svar |
 | `src/app/session-view/` | Varvets ram: mätare och avslutning |
 | `src/app/home-view/`, `src/app/map-view/` | Välj vecka och antal nya ord; se vad varje ord kan, åt båda hållen |
@@ -160,15 +160,17 @@ nyckeln och skickar vidare.
 - **Ljudet:** varje ord läses in en gång per röst och sparas hos workern, så att
   nästa elev får samma klipp utan att det kostar något.
 
-Där det står «med en nyckel» i resten av den här texten gäller det alltså alla,
-så länge servern finns. «Utan nyckel» är appen med servern avstängd — tom
-`BACKEND_URL` — och ingen egen nyckel inlagd.
+Appen har inga egna nycklar och inget fält att lägga in någon i. Där det står
+«med en nyckel» i resten av den här texten betyder det att servern finns; «utan
+nyckel» är appen med servern avstängd — tom `BACKEND_URL`. En egen nyckel som
+ligger kvar i webbläsaren sedan förr tas bort när appen startar.
 
-**En egen nyckel går före servern.** Den läggs in under Inställningar, ligger i
-webbläsarens `localStorage`, skild från framstegen, och skickas bara till
-Anthropic respektive ElevenLabs. Det är vägen förbi dagsbudgeten. Den som delar
-dator med andra bör veta att den ligger där i klartext, och det är klokt att ge
-nyckeln en egen utgiftsgräns i Anthropics konsol.
+**Skicka ljudet till servern.** Klipp som lästs in förr ligger i webbläsarens
+IndexedDB. Under Inställningar står hur många, och knappen «Skicka ljudet till
+servern» lägger dem i workerns lager (`PUT /tts/svengelska/v1/clips/<röst>`),
+under samma röst, modell och ord som en inläsning skulle ha fått. Nästa gång
+någon ber om det ordet kommer det därifrån, gratis. Ett klipp som redan finns på
+servern ersätts inte. Det är steget före att appen slutar spara i webbläsaren.
 
 Regeln om felsvaren ovan gäller de skrivna listorna hårdare än de handskrivna:
 ett felsvar som står som glosa i samma lista tas bort av koden, vad modellen än
@@ -207,45 +209,19 @@ bättre än det som skrevs för någon annan. Loggen säger varifrån en lista k
 (`list.got` bär `source`: `ai` eller `bank`), och `intro.bank` vad startrundan
 fick ur banken.
 
-### Dela appen med en nyckel i länken
+### En nyckel i länken
 
-Med appens server behövs det här inte längre för att dela appen: adressen räcker.
-Länken med nyckel finns kvar för den som vill ge någon en egen nyckel, förbi
-serverns dagsbudget.
-
-    https://<användare>.github.io/svengelska/#key=sk-ant-…
-    https://<användare>.github.io/svengelska/?key=sk-ant-…
-
-Nyckeln kan också skickas base64-kodad, så att den inte syns som en nyckel i
-ett meddelande eller en skärmdump:
-
-    https://<användare>.github.io/svengelska/#key=c2stYW50LWFwaTAz…
-
-Koda den med `printf %s 'sk-ant-…' | base64 | tr -d '\n'`. Både vanlig base64
-och base64url går bra, med eller utan `=` på slutet. Det är ingen kryptering —
-vem som helst kan avkoda den — så allt nedan om risken gäller lika mycket.
-
-Den som öppnar länken får nyckeln sparad som om hen klistrat in den själv, och
-en nyckel som redan låg där ersätts. Det är till för att dela appen utan att
-mottagaren behöver skaffa en egen nyckel, och det är en medveten risk: den som
-har länken kan använda nyckeln. Skicka därför en kortlivad nyckel med egen
-utgiftsgräns.
-
-Det som går att göra för att minska risken görs (`services/shared-key.ts`):
-nyckeln läses i `main.ts` innan appen startar och tas bort ur adressen innan
-något annat händer, så att den inte blir kvar i adressfältet, historiken, ett
-bokmärke eller en skärmdump. Sidan skickar ingen `Referer` alls. Loggen ser att
-en nyckel kom med länken, aldrig vilken. `#key=` är bättre än `?key=`: det som
-står efter `#` skickas aldrig till servern och hamnar inte i GitHub Pages
-loggar.
+Förr gick det att dela appen med en egen nyckel i länken (`#key=…`). Den används
+inte längre: adressen räcker. En nyckel som ändå står i en gammal länk tas bort
+ur adressen innan appen startar (`services/shared-key.ts`, `main.ts`), så att den
+inte blir kvar i adressfältet, historiken eller ett bokmärke.
 
 ### En lista som är för lätt
 
 Ligger listan på startsidan två trappsteg eller mer under nivån
 (`tooEasy()` i `intro/skill.ts`) säger startsidan det under kortet. Utan nyckel
 är det vad en vuxen som klarade `although` i startrundan annars möter tyst:
-byggets lågstadielistor. Då står det att listorna är gjorda för lågstadiet och
-att en nyckel ger listor på rätt nivå, med en knapp till nyckeln. Med nyckel,
+byggets lågstadielistor. Då står det att listorna är gjorda för lågstadiet. Med nyckel,
 eller med listor i banken, är knappen «Välj en lista på min nivå».
 
 **Med nyckel finns det alltid listor att börja på**
@@ -273,9 +249,9 @@ att de inte kommer tillbaka, och «Börja om» tar dem. Loggen visar `discard`.
 
 ### Vad Claude kostar
 
-Under Inställningar står vad Claude kostat med nyckeln, i dollar: totalt, antal
-anrop och tokens, och per uppdrag — listor, startfrågor, följdfrågor, avbrott,
-minnesknep — med snittet per anrop. Varje svar från Anthropic säger hur många
+Kostnaden visas inte i appen; budgeten hålls av servern. Appen räknar ändå vad
+varje anrop kostat, för loggen: totalt, antal anrop och tokens, och per uppdrag —
+listor, startfrågor, följdfrågor, avbrott, minnesknep. Varje svar från Anthropic säger hur många
 tokens det kostade (tänkandet räknas som ut-tokens), och `services/ai-cost.ts`
 räknar det gånger listpriset: 4 $ per miljon tokens in och 20 $ ut för Claude
 Opus 5.5, 0,10 $ och 0,50 $ för Claude Haiku 5.5.
@@ -290,8 +266,7 @@ inget knep.
 Det är en uppskattning och säger det: priserna står i en tabell som får rättas
 när de ändras, ett svar från en modell utan känt pris räknas på Opus 5.5:s, och
 det som gäller är fakturan i Anthropics konsol. Räknaren ligger under en egen
-nyckel, `svengelska-ai-cost`; «Börja om» rör den inte, men den går att nollställa
-för sig. Varje `ai.got` i loggen bär också anropets kostnad (`usd`).
+nyckel, `svengelska-ai-cost`; «Börja om» rör den inte. Varje `ai.got` i loggen bär också anropets kostnad (`usd`).
 
 ### Startrundan
 

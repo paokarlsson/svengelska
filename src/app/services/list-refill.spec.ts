@@ -55,7 +55,7 @@ describe('ListRefill', () => {
     }
   };
   const adult = () => TestBed.inject(ProfileStore).save({ ...emptyProfile(), age: 'adult', level: 5 });
-  const withKey = () => TestBed.inject(ApiKeyStore).save('sk-ant-test');
+  const withKey = () => TestBed.inject(ApiKeyStore).viaBackend = true;
 
   it('döljer inget utan nyckel', () => {
     adult();
