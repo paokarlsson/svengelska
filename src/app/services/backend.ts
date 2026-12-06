@@ -2,7 +2,7 @@
  * Appens server: en liten Cloudflare-worker som håller nycklarna till Claude
  * och ElevenLabs, så att ingen behöver klistra in en egen.
  *
- * Det är samma worker som The Driver använder (`worker/` i repot `the-driver`).
+ * Det är samma worker som The Driver använder (repot `apps-backend`).
  * Appen bygger sina anrop precis som förut och skickar dem dit i stället för
  * till Anthropic och ElevenLabs; workern lägger på nyckeln och skickar vidare.
  * Instruktionerna och scheman ligger kvar här i appen.

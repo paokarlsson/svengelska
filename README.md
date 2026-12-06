@@ -147,7 +147,7 @@ höjd med de svåra orden snarare än de lätta.
 
 Anropen till Claude och ElevenLabs går via en liten Cloudflare-worker som håller
 nycklarna (`services/backend.ts`). Det är samma worker som The Driver använder,
-och den ligger i repot `the-driver` under `worker/`. Appen bygger sina anrop som
+och den ligger i repot `apps-backend`. Appen bygger sina anrop som
 förut — instruktionerna och scheman ligger kvar här — och workern lägger på
 nyckeln och skickar vidare.
 
@@ -155,7 +155,7 @@ nyckeln och skickar vidare.
   webbplatser, men inte den som hittar hit eller skriver ett eget skript.
 - **Vad som begränsar kostnaden:** workern släpper bara igenom Opus 5.5 och
   Haiku 5.5, högst 16 000 tokens per svar, och har en dagsbudget i dollar som
-  delas av alla (`worker/src/apps.js`). När den är slut säger appen det, och
+  delas av alla (`src/apps.js` i `apps-backend`). När den är slut säger appen det, och
   öppnar igen vid midnatt UTC.
 - **Ljudet:** varje ord läses in en gång per röst och sparas hos workern, så att
   nästa elev får samma klipp utan att det kostar något.
