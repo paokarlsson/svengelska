@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ApiKeyStore } from './api-key-store';
+import { VIA_BACKEND } from './backend';
 import { ListWriteError } from './list-write-error';
 import { ListWriter } from './list-writer';
 import { ProfileStore } from './profile-store';
@@ -35,7 +36,22 @@ describe('ListWriter', () => {
     TestBed.resetTestingModule();
     writer = TestBed.inject(ListWriter);
     keys = TestBed.inject(ApiKeyStore);
+    // Appen som den är utan server: då är det den egna nyckeln som avgör.
+    keys.viaBackend = false;
     sent = [];
+  });
+
+  it('frågar via servern när den finns och ingen egen nyckel är inlagd', async () => {
+    keys.viaBackend = true;
+    answerWith(GOOD);
+
+    await writer.write('rymden');
+    expect(sent.map(([key]) => key)).toEqual([VIA_BACKEND]);
+
+    // En egen nyckel går före servern.
+    keys.save('sk-ant-test');
+    await writer.write('havet');
+    expect(sent.map(([key]) => key)).toEqual([VIA_BACKEND, 'sk-ant-test']);
   });
 
   it('frågar aldrig Anthropic utan en nyckel', async () => {

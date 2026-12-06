@@ -9,6 +9,10 @@ varför.
 Svengelska anropar Claude för fem uppdrag, alla genom `claude-call.ts` med ett
 JSON-schema:
 
+Anropen går via appens server, som håller nyckeln (`services/backend.ts`, och
+«Appens server» i README), eller direkt till Anthropic för den som lagt in en
+egen. «Med nyckel» nedan betyder endera.
+
 | Uppdrag | Vad Claude gör | Modell | Ansträngning |
 | --- | --- | --- | --- |
 | `list` | Skriver en ordlista ur ett tema eller inklistrade glosor, med tre felsvar åt varje håll | Opus 5.5 | medium |

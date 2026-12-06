@@ -90,6 +90,8 @@ const FAILURE_TEXT: Record<WriteFailure, string> = {
   'no-wish': 'Skriv vad du vill öva på.',
   'bad-key': 'Anthropic godtog inte nyckeln. Kontrollera att hela nyckeln kom med.',
   busy: 'Anthropic är upptaget just nu. Försök igen om en stund.',
+  spent:
+    'Appens dagsbudget för Claude är slut. Den öppnar igen vid midnatt (UTC). Med en egen Anthropic-nyckel under Inställningar går det att fortsätta nu.',
   offline: 'Det gick inte att nå Anthropic. Kontrollera uppkopplingen.',
   refused: 'Det önskemålet gick inte att göra en lista av. Pröva ett annat.',
   unreadable: 'Svaret gick inte att göra en lista av. Försök igen.',
@@ -449,7 +451,7 @@ export class HomeViewComponent implements OnInit, OnDestroy {
     this.settingsOpen = !this.settingsOpen;
     if (this.settingsOpen) {
       // Kontots röster, så att det går att byta. Tyst om de inte går att läsa.
-      if (this.voice.hasKey && this.voice.voices.length === 0) {
+      if (this.voice.mode === 'eleven' && this.voice.voices.length === 0) {
         void this.voice.refresh().then(() => this.changes.markForCheck(), () => undefined);
       }
       this.logStats = this.tracker.stats();
@@ -554,8 +556,14 @@ export class HomeViewComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Om appen kan skriva med Claude: via sin server, eller med en egen nyckel. */
   get hasKey(): boolean {
     return this.keys.hasKey;
+  }
+
+  /** Om en egen nyckel är inlagd. Då går anropen direkt till Anthropic. */
+  get hasOwnKey(): boolean {
+    return this.keys.hasOwn;
   }
 
   /** Nyckelns sista tecken, så att det syns vilken som ligger inne. */
@@ -584,6 +592,11 @@ export class HomeViewComponent implements OnInit, OnDestroy {
 
   get hasVoiceKey(): boolean {
     return this.voice.hasKey;
+  }
+
+  /** Om ljudlistorna läses av ElevenLabs via appens server, utan egen nyckel. */
+  get voiceViaBackend(): boolean {
+    return this.voice.viaBackend;
   }
 
   get voiceHint(): string | null {

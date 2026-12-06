@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it } from 'vitest';
-import { BREAK_TASK, CallRecord, HAIKU, HOOK_TASK, INTRO_TASK, LIST_TASK, OPUS, askClaude } from './claude-call';
+import { BUDGET_ERROR, CLAUDE_URL, VIA_BACKEND } from './backend';
+import { BREAK_TASK, CallRecord, HAIKU, HOOK_TASK, INTRO_TASK, LIST_TASK, OPUS, askClaude, connect } from './claude-call';
 import { ListWriteError, WriteFailure } from './list-write-error';
 import { LIST_INSTRUCTIONS, LIST_SCHEMA } from '../words/generated-list';
 
@@ -140,8 +141,29 @@ describe('askClaude', () => {
     }
   });
 
+  // Serverns dagsbudget är också ett 429, men «försök igen om en stund» vore
+  // fel besked: den öppnar först vid midnatt.
+  it('skiljer serverns slutna dagsbudget från ett upptaget Anthropic', async () => {
+    const spent = Anthropic.APIError.generate(
+      429,
+      { type: 'error', error: { type: BUDGET_ERROR, message: 'the daily budget for this app is used up' } },
+      'slut',
+      new Headers(),
+    );
+    expect((await failure(spent)).reason).toBe('spent');
+    expect((await failure(apiError(429))).reason).toBe('busy');
+  });
+
   it('för vidare Anthropics eget besked när det finns ett', async () => {
     const error = await failure(apiError(400, 'Your credit balance is too low'));
     expect(error.detail).toContain('credit balance');
+  });
+});
+
+describe('connect', () => {
+  it('går via appens server utan egen nyckel, och direkt till Anthropic med en', () => {
+    expect(connect(VIA_BACKEND).baseURL).toBe(CLAUDE_URL);
+    expect(CLAUDE_URL).toMatch(/^https:\/\/[^/]+\/claude\/svengelska$/);
+    expect(connect('sk-ant-test').baseURL).toBe('https://api.anthropic.com');
   });
 });

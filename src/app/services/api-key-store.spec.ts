@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { API_KEY_KEY, ApiKeyStore, cleanKey } from './api-key-store';
+import { VIA_BACKEND } from './backend';
 import { PROGRESS_KEY } from './progress-store';
 
 describe('cleanKey', () => {
@@ -19,11 +20,44 @@ describe('ApiKeyStore', () => {
     localStorage.clear();
   });
 
+  /** Appen som den är utan server: då finns bara den egna nyckeln. */
+  const alone = (): ApiKeyStore => Object.assign(new ApiKeyStore(), { viaBackend: false });
+
   it('har ingen nyckel från början', () => {
-    const store = new ApiKeyStore();
+    const store = alone();
     expect(store.hasKey).toBe(false);
     expect(store.key).toBeNull();
     expect(store.hint).toBeNull();
+  });
+
+  describe('med appens server', () => {
+    it('kan skriva utan egen nyckel, via servern', () => {
+      const store = new ApiKeyStore();
+      expect(store.viaBackend).toBe(true);
+      expect(store.hasKey).toBe(true);
+      expect(store.key).toBe(VIA_BACKEND);
+      // Men någon egen nyckel finns inte, och inget att visa slutet av.
+      expect(store.hasOwn).toBe(false);
+      expect(store.own).toBeNull();
+      expect(store.hint).toBeNull();
+    });
+
+    it('låter en egen nyckel gå före, och går tillbaka till servern när den tas bort', () => {
+      const store = new ApiKeyStore();
+      store.save('sk-ant-hemlig-1234');
+      expect(store.key).toBe('sk-ant-hemlig-1234');
+      expect(store.hasOwn).toBe(true);
+      expect(store.hint).toBe('…1234');
+
+      store.clear();
+      expect(store.key).toBe(VIA_BACKEND);
+      expect(store.hasOwn).toBe(false);
+    });
+
+    it('sparar aldrig märket för servern som en nyckel', () => {
+      void new ApiKeyStore().key;
+      expect(localStorage.getItem(API_KEY_KEY)).toBeNull();
+    });
   });
 
   it('minns nyckeln till nästa besök', () => {
@@ -32,7 +66,7 @@ describe('ApiKeyStore', () => {
   });
 
   it('sparar inte en tom nyckel', () => {
-    const store = new ApiKeyStore();
+    const store = alone();
     expect(store.save('   ')).toBe(false);
     expect(store.hasKey).toBe(false);
   });
@@ -45,12 +79,12 @@ describe('ApiKeyStore', () => {
   });
 
   it('glömmer nyckeln när den tas bort', () => {
-    const store = new ApiKeyStore();
+    const store = alone();
     store.save('sk-ant-hemlig-1234');
     store.clear();
 
     expect(store.hasKey).toBe(false);
-    expect(new ApiKeyStore().hasKey).toBe(false);
+    expect(alone().hasKey).toBe(false);
   });
 
   // Ett framstegsdokument som exporteras eller delas ska inte bära en hemlighet.

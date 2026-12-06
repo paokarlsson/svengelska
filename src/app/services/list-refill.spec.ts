@@ -43,6 +43,8 @@ describe('ListRefill', () => {
         },
       ],
     });
+    // Appen som den är utan server: då är det den egna nyckeln som avgör.
+    TestBed.inject(ApiKeyStore).viaBackend = false;
     refill = TestBed.inject(ListRefill);
     library = TestBed.inject(WordLibrary);
   });

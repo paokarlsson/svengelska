@@ -49,7 +49,8 @@ varvet är slut.
 | `src/app/words/word-library.ts` | Alla listor: byggets och de som appen skrivit. Det vyerna frågar |
 | `src/app/words/generated-list.ts` | En lista som appen skriver själv: uppdraget till modellen, och vad som godtas av svaret |
 | `src/app/services/list-writer.ts`, `claude-call.ts` | Önskemål in, lista ut — och det enda anropet till Anthropic |
-| `src/app/services/api-key-store.ts`, `list-store.ts`, `profile-store.ts` | Var nyckeln, de egna listorna och profilen ligger |
+| `src/app/services/backend.ts` | Adressen till appens server, som håller nycklarna till Claude och ElevenLabs |
+| `src/app/services/api-key-store.ts`, `list-store.ts`, `profile-store.ts` | Var den egna nyckeln, de egna listorna och profilen ligger |
 | `src/app/intro/` | Startrundan: korten som lär känna den som övar, och profilen de blir |
 | `src/app/intro/skill.ts`, `personality.ts` | Nivån och personligheten som de spåras: startrundan först, varven sedan |
 | `src/app/intro/breaks.ts`, `intro/areas.ts`, `services/break-deck.ts` | Avbrotten: något helt annat mitt bland orden, områdena de sprids över, och vad som byggs vidare på dem |
@@ -78,7 +79,7 @@ varvet är slut.
 | `src/app/match-view/`, `src/app/write-view/` | Steg 1 och 4. Avstängda av `scope.ts`, kvar i koden |
 | `src/app/entry-picker/`, `src/app/training/entry.ts` | Ingångsvalet. Avstängt av samma skäl — en dörr är inget val |
 | `src/app/words/listening.ts`, `src/app/listen-view/` | Ljudlistorna: var femte kort i bunten, ord som håller på att sätta sig, upplästa på engelska och sedan visade på svenska. Mäts inte |
-| `src/app/services/voice.ts` | Rösten: ElevenLabs med egen nyckel, klippen sparade i webbläsaren — annars webbläsarens egen röst |
+| `src/app/services/voice.ts` | Rösten: ElevenLabs via appens server eller med egen nyckel, klippen sparade i webbläsaren — annars webbläsarens egen röst |
 | `src/app/swipe-view/` | Kortet: tre riktningar, inga knappar, och reglerna för när ett drag är ett svar |
 | `src/app/session-view/` | Varvets ram: mätare och avslutning |
 | `src/app/home-view/`, `src/app/map-view/` | Välj vecka och antal nya ord; se vad varje ord kan, åt båda hållen |
@@ -142,11 +143,32 @@ tiden som gånger golvet — och de ord som sitter. Det är det säkraste måtte
 nivån appen har, säkrare än provet, och uppdraget säger att listan ska läggas i
 höjd med de svåra orden snarare än de lätta.
 
-Det kräver en egen Anthropic-nyckel, som läggs in på samma ställe. Appen har
-ingen server: nyckeln ligger i webbläsarens `localStorage`, skild från
-framstegen, och skickas bara till Anthropic. Den som delar dator med andra bör
-veta att den ligger där i klartext, och det är klokt att ge nyckeln en egen
-utgiftsgräns i Anthropics konsol.
+### Appens server: ingen nyckel behövs
+
+Anropen till Claude och ElevenLabs går via en liten Cloudflare-worker som håller
+nycklarna (`services/backend.ts`). Det är samma worker som The Driver använder,
+och den ligger i repot `the-driver` under `worker/`. Appen bygger sina anrop som
+förut — instruktionerna och scheman ligger kvar här — och workern lägger på
+nyckeln och skickar vidare.
+
+- **Vem som får använda den:** sidor på appens adress. Det stoppar andra
+  webbplatser, men inte den som hittar hit eller skriver ett eget skript.
+- **Vad som begränsar kostnaden:** workern släpper bara igenom Opus 5.5 och
+  Haiku 5.5, högst 16 000 tokens per svar, och har en dagsbudget i dollar som
+  delas av alla (`worker/src/apps.js`). När den är slut säger appen det, och
+  öppnar igen vid midnatt UTC.
+- **Ljudet:** varje ord läses in en gång per röst och sparas hos workern, så att
+  nästa elev får samma klipp utan att det kostar något.
+
+Där det står «med en nyckel» i resten av den här texten gäller det alltså alla,
+så länge servern finns. «Utan nyckel» är appen med servern avstängd — tom
+`BACKEND_URL` — och ingen egen nyckel inlagd.
+
+**En egen nyckel går före servern.** Den läggs in under Inställningar, ligger i
+webbläsarens `localStorage`, skild från framstegen, och skickas bara till
+Anthropic respektive ElevenLabs. Det är vägen förbi dagsbudgeten. Den som delar
+dator med andra bör veta att den ligger där i klartext, och det är klokt att ge
+nyckeln en egen utgiftsgräns i Anthropics konsol.
 
 Regeln om felsvaren ovan gäller de skrivna listorna hårdare än de handskrivna:
 ett felsvar som står som glosa i samma lista tas bort av koden, vad modellen än
@@ -186,6 +208,10 @@ bättre än det som skrevs för någon annan. Loggen säger varifrån en lista k
 fick ur banken.
 
 ### Dela appen med en nyckel i länken
+
+Med appens server behövs det här inte längre för att dela appen: adressen räcker.
+Länken med nyckel finns kvar för den som vill ge någon en egen nyckel, förbi
+serverns dagsbudget.
 
     https://<användare>.github.io/svengelska/#key=sk-ant-…
     https://<användare>.github.io/svengelska/?key=sk-ant-…
