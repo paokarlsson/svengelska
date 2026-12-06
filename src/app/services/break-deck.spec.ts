@@ -55,7 +55,7 @@ describe('BreakDeck', () => {
   });
 
   it('skriver nya med en nyckel, och visar dem före fröna', async () => {
-    TestBed.inject(ApiKeyStore).save('sk-ant-test');
+    TestBed.inject(ApiKeyStore).viaBackend = true;
     profiles.save({ ...emptyProfile(), interests: ['resor'] });
     deck.refill();
     await settle();
@@ -68,7 +68,7 @@ describe('BreakDeck', () => {
   });
 
   it('låter följdfrågan till ett ja gå före det skrivna', async () => {
-    TestBed.inject(ApiKeyStore).save('sk-ant-test');
+    TestBed.inject(ApiKeyStore).viaBackend = true;
     profiles.save(emptyProfile());
     deck.answer(withThen, 'affirm');
     await settle();
@@ -88,7 +88,7 @@ describe('BreakDeck', () => {
   });
 
   it('glömmer det skrivna för den som börjar om', async () => {
-    TestBed.inject(ApiKeyStore).save('sk-ant-test');
+    TestBed.inject(ApiKeyStore).viaBackend = true;
     profiles.save(emptyProfile());
     deck.refill();
     await settle();

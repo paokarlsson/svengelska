@@ -2,7 +2,7 @@
  * Appens server: en liten Cloudflare-worker som håller nycklarna till Claude
  * och ElevenLabs, så att ingen behöver klistra in en egen.
  *
- * Det är samma worker som The Driver använder (`worker/` i repot `the-driver`).
+ * Det är samma worker som The Driver använder (repot `apps-backend`).
  * Appen bygger sina anrop precis som förut och skickar dem dit i stället för
  * till Anthropic och ElevenLabs; workern lägger på nyckeln och skickar vidare.
  * Instruktionerna och scheman ligger kvar här i appen.
@@ -11,10 +11,11 @@
  * modellerna appen använder, och har en dagsbudget. När den är slut svarar den
  * 429 till midnatt (UTC) — se `spent` i `list-write-error.ts`.
  *
- * Den som lagt in en egen nyckel går förbi allt det här: då går anropen direkt
- * till Anthropic och ElevenLabs, som innan servern fanns.
+ * Appen har inga egna nycklar. Ljudklipp som bara finns i webbläsaren kan
+ * skickas upp till servern (`Voice.upload()`).
  *
- * Tom adress stänger av servern. Då krävs egen nyckel, som förut.
+ * Tom adress stänger av servern. Då skriver appen inga nya listor och
+ * webbläsaren läser upp orden med sin egen röst.
  */
 export const BACKEND_URL: string = 'https://the-driver-voice.passanger-voice.workers.dev';
 

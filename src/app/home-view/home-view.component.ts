@@ -14,17 +14,16 @@
  * kort man vill in i trycker man på.
  *
  * Två saker går inte att svepa, och de ligger därför under kortet i stället
- * för på det: fälten där man skriver ett önskemål eller klistrar in en nyckel,
- * och inställningarna. Ett textfält är ingen gest.
+ * för på det: fältet där man skriver ett önskemål, och inställningarna. Ett textfält är ingen gest.
  *
  * Listan är källan till *nya* ord och ingen avgränsning av övningen:
  * repetitionen tar allt som setts, oavsett vilken lista det står i. Vilka ord
  * varvet innehåller är planens sak och ingen människas.
  *
  * Listorna kommer från två håll. Några följde med bygget; resten skriver appen
- * själv, efter ett önskemål eller efter det startrundan sa. Det kräver en
- * Anthropic-nyckel, och den lägger den som övar in här, eftersom appen inte har
- * någon server som kunde hålla en åt alla.
+ * själv med Claude, efter ett önskemål eller efter det startrundan sa. Det går
+ * via appens server, som håller nyckeln (`services/backend.ts`). Ingen behöver
+ * lägga in någon nyckel.
  */
 import {
   ChangeDetectionStrategy,
@@ -49,8 +48,6 @@ import { HookStore } from '../services/hook-store';
 import { ListRefill } from '../services/list-refill';
 import { Subscription } from 'rxjs';
 import { tooEasy } from '../intro/skill';
-import { CostLedger, DEFAULT_MODEL, Ledger, PRICES, emptyTally } from '../services/ai-cost';
-import type { TaskName } from '../services/claude-call';
 import { Break } from '../intro/breaks';
 import { LogStats, Tracker } from '../services/tracker';
 import { MAX_NEW_PER_DAY } from '../services/progress-store';
@@ -86,12 +83,12 @@ const SCROLLED_PX = 40;
  * något gick fel lämnar ett barn och en förälder med en knapp som inte funkar.
  */
 const FAILURE_TEXT: Record<WriteFailure, string> = {
-  'no-key': 'Lägg in en Anthropic-nyckel först.',
+  'no-key': 'Appens server är avstängd, så nya listor går inte att skriva just nu.',
   'no-wish': 'Skriv vad du vill öva på.',
-  'bad-key': 'Anthropic godtog inte nyckeln. Kontrollera att hela nyckeln kom med.',
+  'bad-key': 'Anthropic släppte inte in appens server. Försök igen senare.',
   busy: 'Anthropic är upptaget just nu. Försök igen om en stund.',
   spent:
-    'Appens dagsbudget för Claude är slut. Den öppnar igen vid midnatt (UTC). Med en egen Anthropic-nyckel under Inställningar går det att fortsätta nu.',
+    'Appens dagsbudget för Claude är slut. Den öppnar igen vid midnatt (UTC).',
   offline: 'Det gick inte att nå Anthropic. Kontrollera uppkopplingen.',
   refused: 'Det önskemålet gick inte att göra en lista av. Pröva ett annat.',
   unreadable: 'Svaret gick inte att göra en lista av. Försök igen.',
@@ -134,7 +131,6 @@ export class HomeViewComponent implements OnInit, OnDestroy {
   private readonly hooks = inject(HookStore);
   private readonly refill = inject(ListRefill);
   private refilled: Subscription | null = null;
-  private readonly ledger = inject(CostLedger);
   private readonly voice = inject(Voice);
 
   askingReset = false;
@@ -222,9 +218,9 @@ export class HomeViewComponent implements OnInit, OnDestroy {
     this.makerOpen = this.offerList;
     this.revealMaker = this.offerList;
     this.deal();
-    // Startrundan är klar och nyckeln finns: då är det startrundans svar som
+    // Startrundan är klar och servern finns: då är det startrundans svar som
     // väljer de första orden, utan att någon behöver trycka på något.
-    // Utan nyckel väljer banken i stället, om den har något.
+    // Utan server väljer banken i stället, om den har något.
     if (this.offerList && this.hasProfile && (this.hasKey || this.offline)) {
       void this.surprise();
     }
@@ -455,43 +451,51 @@ export class HomeViewComponent implements OnInit, OnDestroy {
         void this.voice.refresh().then(() => this.changes.markForCheck(), () => undefined);
       }
       this.logStats = this.tracker.stats();
-      this.costs = this.ledger.ledger;
+      void this.countClips();
     }
   }
 
-  /** Vad Claude kostat, som det var när inställningarna öppnades. */
-  costs: Ledger = this.ledger.ledger;
+  /** Ljudklipp som ligger i webbläsaren, när inställningarna öppnades. `null` innan de räknats. */
+  localClips: number | null = null;
+  /** Hur uppskickningen går: medan den pågår, och vad den gav. */
+  uploadStatus: string | null = null;
+  uploading = false;
 
-  /** Kostnaden per uppdrag, i den ordning de brukar kosta mest. Bara de som använts. */
-  get costRows(): { name: string; calls: number; usd: number }[] {
-    return COST_ROWS.map(([task, name]) => ({ name, ...(this.costs.tasks[task] ?? emptyTally()) })).filter(
-      (row) => row.calls > 0,
-    );
+  private async countClips(): Promise<void> {
+    this.localClips = await this.voice.localClips();
+    this.changes.markForCheck();
   }
-
-  get sinceText(): string {
-    return new Date(this.costs.since).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' });
-  }
-
-  readonly priceText = `${PRICES[DEFAULT_MODEL].input} $ per miljon tokens in och ${PRICES[DEFAULT_MODEL].output} $ ut för Claude Opus 5.5`;
 
   /**
-   * Dollar som de skrivs här: två decimaler, men tre under tio cent — en lista
-   * kostar några cent, och «0,00 $» säger ingenting.
+   * Skickar ljudklippen i webbläsaren till appens server, så att de ligger där
+   * åt alla och inte behöver läsas in igen. Det som redan finns där rörs inte.
    */
-  dollars(usd: number): string {
-    const decimals = usd > 0 && usd < 0.1 ? 3 : 2;
-    return `${usd.toLocaleString('sv-SE', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} $`;
+  async uploadClips(): Promise<void> {
+    if (this.uploading) {
+      return;
+    }
+    this.uploading = true;
+    this.uploadStatus = 'Skickar …';
+    this.tracker.log('tap', { on: 'upload-clips' });
+    try {
+      const result = await this.voice.upload((done, total) => {
+        this.uploadStatus = `Skickar … ${done} av ${total}`;
+        this.changes.markForCheck();
+      });
+      this.tracker.log('upload', { ...result });
+      this.uploadStatus =
+        `Klart: ${result.sent} nya på servern, ${result.kept} fanns redan där.` +
+        (result.failed > 0 ? ` ${result.failed} kom inte fram — försök igen senare.` : '');
+    } catch (error) {
+      this.uploadStatus = error instanceof VoiceError ? error.message : 'Det gick inte att skicka ljudet.';
+    } finally {
+      this.uploading = false;
+      this.changes.markForCheck();
+    }
   }
 
   thousands(count: number): string {
     return count.toLocaleString('sv-SE');
-  }
-
-  resetCosts(): void {
-    this.ledger.reset();
-    this.costs = this.ledger.ledger;
-    this.tracker.log('setting', { costs: 'reset' });
   }
 
   /** Om loggen är på. Se `tracker.ts` för vad den sparar och inte sparar. */
@@ -556,51 +560,14 @@ export class HomeViewComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** Om appen kan skriva med Claude: via sin server, eller med en egen nyckel. */
+  /** Om appen kan skriva med Claude, via sin server. */
   get hasKey(): boolean {
     return this.keys.hasKey;
   }
 
-  /** Om en egen nyckel är inlagd. Då går anropen direkt till Anthropic. */
-  get hasOwnKey(): boolean {
-    return this.keys.hasOwn;
-  }
-
-  /** Nyckelns sista tecken, så att det syns vilken som ligger inne. */
-  get keyHint(): string | null {
-    return this.keys.hint;
-  }
-
-  saveKey(value: string): void {
-    this.writeError = this.keys.save(value) ? null : FAILURE_TEXT['no-key'];
-    // Kom man hit från startrundan var nyckeln det enda som saknades.
-    if (this.writeError === null && this.offerList && this.hasProfile) {
-      void this.surprise();
-    }
-    // Med en nyckel döljs de inbyggda listor som är för lätta. Börja skriva
-    // nya i deras ställe direkt.
-    if (this.writeError === null) {
-      this.refill.reset();
-      this.refill.topUp(this.writing);
-      this.deal();
-    }
-  }
-
-  forgetKey(): void {
-    this.keys.clear();
-  }
-
-  get hasVoiceKey(): boolean {
-    return this.voice.hasKey;
-  }
-
-  /** Om ljudlistorna läses av ElevenLabs via appens server, utan egen nyckel. */
+  /** Om ljudlistorna läses av ElevenLabs via appens server. */
   get voiceViaBackend(): boolean {
     return this.voice.viaBackend;
-  }
-
-  get voiceHint(): string | null {
-    return this.voice.hint;
   }
 
   get voices() {
@@ -612,33 +579,7 @@ export class HomeViewComponent implements OnInit, OnDestroy {
     return [this.voice.voiceFor(0), this.voice.voiceFor(1)];
   }
 
-  get voiceCharacters(): number {
-    return this.voice.characters;
-  }
-
-  /** Sant medan en ElevenLabs-nyckel prövas. */
-  savingVoice = false;
   voiceError: string | null = null;
-
-  async saveVoiceKey(value: string): Promise<void> {
-    this.savingVoice = true;
-    this.voiceError = null;
-    try {
-      await this.voice.saveKey(value);
-      this.tracker.log('setting', { voice: 'key' });
-    } catch (error) {
-      this.voiceError = error instanceof VoiceError ? error.message : 'Nyckeln gick inte att spara.';
-    } finally {
-      this.savingVoice = false;
-      this.changes.markForCheck();
-    }
-  }
-
-  forgetVoiceKey(): void {
-    this.voice.clearKey();
-    this.voiceError = null;
-    this.tracker.log('setting', { voice: 'none' });
-  }
 
   setVoice(slot: VoiceSlot, id: string): void {
     this.voice.setVoice(slot, id);
@@ -667,12 +608,6 @@ export class HomeViewComponent implements OnInit, OnDestroy {
   get tooEasy(): boolean {
     const list = this.list;
     return !this.writing && list !== null && tooEasy(this.profiles.profile, this.library.aimOf(list));
-  }
-
-  /** Öppnar panelen där nyckeln klistras in. */
-  offerKey(): void {
-    this.tracker.log('tap', { on: 'too-easy', did: 'key' });
-    this.openMaker();
   }
 
   /** Om startrundan är gjord. Då kan appen välja tema själv. */
@@ -852,21 +787,12 @@ export class HomeViewComponent implements OnInit, OnDestroy {
   }
 }
 
-/** Uppdragen som de heter under Inställningar. */
-const COST_ROWS: readonly [TaskName, string][] = [
-  ['list', 'Listor'],
-  ['intro', 'Startfrågor'],
-  ['followup', 'Följdfrågor'],
-  ['break', 'Avbrott'],
-  ['hook', 'Minnesknep'],
-];
-
 function failureText(error: unknown): string {
   if (!(error instanceof ListWriteError)) {
     return FAILURE_TEXT.failed;
   }
   const text = FAILURE_TEXT[error.reason];
   // Anthropics eget besked säger ofta precis vad som är fel — slut på krediter,
-  // en modell kontot saknar — och det ska den som äger nyckeln få läsa.
+  // en modell kontot saknar — och det är bra att kunna läsa.
   return error.detail === null ? text : `${text} Anthropic svarade: ${error.detail}`;
 }

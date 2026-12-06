@@ -1,37 +1,15 @@
 /**
- * En nyckel som kommer med länken: `…/svengelska/?key=sk-ant-…` eller
- * `…/svengelska/#key=sk-ant-…`, eller samma nyckel
- * base64-kodad.
+ * En nyckel i länken: `…/svengelska/?key=sk-ant-…` eller `…/svengelska/#key=…`.
  *
- * Till för att dela appen med någon utan att hen ska behöva skaffa en egen
- * nyckel. Det är en risk, och den är medveten: den som delar skickar en
- * kortlivad nyckel med egen utgiftsgräns. Det som går att göra för att minska
- * risken görs här:
- *
- * - **Nyckeln tas bort ur adressen innan appen startar.** Annars blir den
- *   kvar i adressfältet, i historiken, i ett bokmärke, i en skärmdump och i
- *   `Referer` till varje anrop sidan gör. Den läses i `main.ts`, före allt
- *   annat, och adressen skrivs om utan den.
- * - **`#key=` är att föredra framför `?key=`.** Det som står efter `#` skickas
- *   aldrig till servern, så nyckeln hamnar inte i GitHub Pages loggar. Båda
- *   fungerar, för den som delar skriver det som faller sig naturligt.
- * - **Nyckeln kan skickas base64-kodad**: `#key=c2stYW50LW…`. Det är ingen
- *   kryptering — vem som helst kan avkoda den — men nyckeln syns inte som en
- *   nyckel i ett meddelande eller en skärmdump, och fångas inte av verktyg som
- *   letar efter `sk-ant-` i text. Både vanlig base64 och base64url går bra,
- *   med eller utan `=` på slutet. Står det `sk-` i klartext används den som
- *   den är.
- * - **Nyckeln loggas aldrig**, bara att en kom med länken.
- *
- * Nyckeln sparas sedan som en inklistrad nyckel, och ersätter en som redan
- * låg där: den som öppnar en ny länk med en ny nyckel ska få den nya.
+ * Förr gick det att dela appen med en egen Anthropic-nyckel i länken. Nu
+ * håller appens server nyckeln, och en nyckel i länken används inte. Den tas
+ * ändå bort ur adressen innan appen startar, så att en gammal delad länk inte
+ * lämnar nyckeln kvar i adressfältet, historiken eller ett bokmärke. Se
+ * `main.ts`.
  */
 
 /** Parametern nyckeln står i. */
 export const KEY_PARAM = 'key';
-
-/** Om nyckeln i det här besöket kom med länken. Sätts av `main.ts`. */
-export const sharedKey = { arrived: false };
 
 /**
  * Nyckeln ur adressen, och adressen utan den. Andra parametrar lämnas orörda.

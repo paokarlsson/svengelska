@@ -36,25 +36,20 @@ describe('ListWriter', () => {
     TestBed.resetTestingModule();
     writer = TestBed.inject(ListWriter);
     keys = TestBed.inject(ApiKeyStore);
-    // Appen som den är utan server: då är det den egna nyckeln som avgör.
+    // Appen som den är utan server.
     keys.viaBackend = false;
     sent = [];
   });
 
-  it('frågar via servern när den finns och ingen egen nyckel är inlagd', async () => {
+  it('frågar via servern när den finns', async () => {
     keys.viaBackend = true;
     answerWith(GOOD);
 
     await writer.write('rymden');
     expect(sent.map(([key]) => key)).toEqual([VIA_BACKEND]);
-
-    // En egen nyckel går före servern.
-    keys.save('sk-ant-test');
-    await writer.write('havet');
-    expect(sent.map(([key]) => key)).toEqual([VIA_BACKEND, 'sk-ant-test']);
   });
 
-  it('frågar aldrig Anthropic utan en nyckel', async () => {
+  it('frågar aldrig Anthropic utan server', async () => {
     answerWith(GOOD);
 
     await expect(writer.write('rymden')).rejects.toMatchObject({ reason: 'no-key' });
@@ -88,7 +83,7 @@ describe('ListWriter', () => {
   });
 
   it('gör en lista av svaret, utan felsvar som står i listan', async () => {
-    keys.save('sk-ant-test');
+    keys.viaBackend = true;
     answerWith(GOOD);
 
     const block = await writer.write('rymden');
@@ -101,7 +96,7 @@ describe('ListWriter', () => {
   });
 
   it('skickar nyckeln, önskemålet och glosorna eleven redan har', async () => {
-    keys.save('sk-ant-test');
+    keys.viaBackend = true;
     answerWith(GOOD);
     const known = TestBed.inject(WordLibrary).words[0];
 
@@ -109,13 +104,13 @@ describe('ListWriter', () => {
 
     expect(sent).toHaveLength(1);
     const [apiKey, request] = sent[0];
-    expect(apiKey).toBe('sk-ant-test');
+    expect(apiKey).toBe(VIA_BACKEND);
     expect(request).toContain('på restaurang');
     expect(request).toContain(`${known.en} = ${known.sv}`);
   });
 
   it('ber inte om en lista utan vare sig önskemål eller profil', async () => {
-    keys.save('sk-ant-test');
+    keys.viaBackend = true;
     answerWith(GOOD);
 
     await expect(writer.write('   ')).rejects.toMatchObject({ reason: 'no-wish' });
@@ -123,7 +118,7 @@ describe('ListWriter', () => {
   });
 
   it('låter appen välja tema åt den som gjort startrundan', async () => {
-    keys.save('sk-ant-test');
+    keys.viaBackend = true;
     TestBed.inject(ProfileStore).save({
       interests: ['rymden'],
       age: 'child',
@@ -142,7 +137,7 @@ describe('ListWriter', () => {
 
   // Så att första varvet på listan kan säga om den låg rätt.
   it('antecknar nivån listan skrevs för', async () => {
-    keys.save('sk-ant-test');
+    keys.viaBackend = true;
     TestBed.inject(ProfileStore).save({ ...emptyProfile(), level: 5 });
     answerWith(GOOD);
 
@@ -150,14 +145,14 @@ describe('ListWriter', () => {
   });
 
   it('antecknar ingen nivå när ingen är känd', async () => {
-    keys.save('sk-ant-test');
+    keys.viaBackend = true;
     answerWith(GOOD);
 
     expect((await writer.write('bakning')).level).toBeUndefined();
   });
 
   it('skickar med hur övningen gått: svåra ord och tidsåtgång', async () => {
-    keys.save('sk-ant-test');
+    keys.viaBackend = true;
     const pair = TestBed.inject(WordLibrary).words[0];
     const engine = TestBed.inject(TrainingEngine);
     const statement = { pair, direction: 'en' as const, asked: pair.en, shown: 'fel', truthy: false };
@@ -171,7 +166,7 @@ describe('ListWriter', () => {
   });
 
   it('nämner listorna som redan finns', async () => {
-    keys.save('sk-ant-test');
+    keys.viaBackend = true;
     TestBed.inject(WordLibrary).add({ id: 'egen-stallet', name: 'På stallet', words: GOOD.words });
     answerWith(GOOD);
 
@@ -181,7 +176,7 @@ describe('ListWriter', () => {
   });
 
   it('sparar ingenting — listan ska ses innan den hamnar bland de andra', async () => {
-    keys.save('sk-ant-test');
+    keys.viaBackend = true;
     answerWith(GOOD);
     const before = TestBed.inject(WordLibrary).blocks.length;
 
@@ -191,7 +186,7 @@ describe('ListWriter', () => {
   });
 
   it('säger ifrån när svaret inte går att göra en lista av', async () => {
-    keys.save('sk-ant-test');
+    keys.viaBackend = true;
 
     for (const junk of [null, 'text', { name: 'Tom', words: [] }]) {
       answerWith(junk);

@@ -4,7 +4,6 @@ import { IntroViewComponent } from './intro-view/intro-view.component';
 import { ListenViewComponent } from './listen-view/listen-view.component';
 import { MapViewComponent } from './map-view/map-view.component';
 import { ProfileStore } from './services/profile-store';
-import { sharedKey } from './services/shared-key';
 import { Tracker } from './services/tracker';
 import { SessionViewComponent } from './session-view/session-view.component';
 import { TrainingEngine } from './training/training-engine';
@@ -58,10 +57,6 @@ export class AppComponent {
 
   constructor() {
     this.tracker.start();
-    // Att en nyckel kom med länken, aldrig nyckeln.
-    if (sharedKey.arrived) {
-      this.tracker.log('setting', { key: 'from-link' });
-    }
     this.tracker.log('nav', { to: this.screen });
   }
   /** Listan som visas. Vid uppstart den som övades sist, om den finns kvar. */
