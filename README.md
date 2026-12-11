@@ -1,10 +1,11 @@
 # Svengelska
 
-> **Den här grenen är en nerskalad version.** Tre av appens fyra steg är
-> avstängda, och kvar står svepet ensamt — mätt mycket noggrannare i utbyte.
-> Varför, och vad testet ska svara på, står i
-> [`docs/nerskalad.md`](docs/nerskalad.md). Appen som helhet beskrivs
-> fortfarande av [`docs/plan.md`](docs/plan.md).
+> **Appen körs just nu nerskalad.** Tre av appens fyra steg — Match, Återkalla
+> och Skriva — är avstängda i `src/app/training/scope.ts`, och kvar står svepet
+> ensamt, mätt mycket noggrannare i utbyte. Det började som ett test på en egen
+> gren och gäller nu `main`. Varför, och vad testet ska svara på, står i
+> [`docs/nerskalad.md`](docs/nerskalad.md). Appen som helhet, med alla fyra
+> stegen, beskrivs fortfarande av [`docs/plan.md`](docs/plan.md).
 
 Glosträning där orden svepas rätt eller fel — `dog = hund`, stämmer det? — åt
 båda hållen, mot ett tempo som mäts om varje varv.
@@ -86,7 +87,7 @@ varvet är slut.
 | `src/styles/` | Delad stilmall: `_tokens.scss`, `_base.scss`, `_ui.scss` |
 | `src/icons/`, `src/favicon.ico` | Ikonen — ett gult kort med ett likhetstecken framför ett mintgrönt — som SVG och PNG |
 | `src/manifest.webmanifest`, `src/sw.js` | Det som gör appen installerbar, och service workern som låter den starta utan nät |
-| `docs/nerskalad.md` | Den nerskalade grenen: vad som göms, vad som tillkommer, var planen fick ge sig |
+| `docs/nerskalad.md` | Den nerskalade versionen: vad som göms, vad som tillkommer, var planen fick ge sig |
 | `docs/plan.md` | Appen som helhet: vad som är avgjort, vad som är öppet, vilka konstanter som är gissningar |
 | `docs/ai.md` | Var Claude används, vilken modell som gör vad, och vad som blev av förslaget om personkort och minnesknep |
 
@@ -545,7 +546,7 @@ gränsen, och det kostar inget extra lagrat tillstånd.
 
 Allt ligger i `localStorage` under en nyckel, `svengelska-progress`, och
 `services/progress-store.ts` är den enda filen som vet det. Dokumentet bär ett
-`schemaVersion`, och den nerskalade grenen är första gången raden gör nytta:
+`schemaVersion`, och den nerskalade versionen är första gången raden gör nytta:
 version 2 delade upp baslinjerna i kanaler, gjorde utfallet fyrsiffrigt och gav
 dokumentet inställningar. Ett dokument skrivet av version 1 går att öva vidare
 på — inte för att formen är helig, utan för att ett barn som redan lagt tjugo
