@@ -53,9 +53,8 @@ export type IntroCard =
       text: string;
       /** För ett avbrott: vad ett ja öppnar. Se `breaks.ts`. */
       opens?: string;
-      /** För ett avbrott: området, och om det är ett personkort. */
+      /** För ett avbrott: området. */
       area?: AreaId;
-      person?: boolean;
     }
   | { kind: 'probe'; phase: 'words'; level: number; statement: Statement };
 
@@ -381,19 +380,10 @@ export class IntroRun {
       if (card.area !== undefined) {
         item.area = card.area;
       }
-      if (card.person === true) {
-        item.kind = 'person';
-      }
       this.breakNotes.push(breakNote(item, response));
       // Ett område som öppnats är ett intresse. För det Claude skrivit är det
-      // det enda som finns: de fasta intressena frågas då inte. Ett personkort
-      // öppnar inget ämne utan säger något om personen, och blir inget intresse.
-      if (
-        response === 'affirm' &&
-        card.person !== true &&
-        card.opens !== undefined &&
-        !this.interests.includes(card.opens)
-      ) {
+      // det enda som finns: de fasta intressena frågas då inte.
+      if (response === 'affirm' && card.opens !== undefined && !this.interests.includes(card.opens)) {
         this.interests.push(card.opens);
       }
     } else {
@@ -573,7 +563,6 @@ export class IntroRun {
         text: item.text,
         opens: item.opens,
         area: item.area,
-        person: item.kind === 'person',
       });
     }
   }

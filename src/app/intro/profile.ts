@@ -55,15 +55,10 @@ const LEVEL_FROM_V1 = [0, 1, 2, 3, 4, 6] as const;
 export interface Note {
   text: string;
   answer: 'yes' | 'no' | 'unsure';
-  /**
-   * För ett avbrott: vad ett ja öppnar — ordområdet på ett upplevelsekort, vad
-   * det säger om personen på ett personkort. Se `breaks.ts`.
-   */
+  /** För ett avbrott: ordområdet ett ja öppnar. Se `breaks.ts`. */
   opens?: string;
   /** För ett avbrott: området det hör till. Saknas på avbrott från före områdena. */
   area?: AreaId;
-  /** `person` för ett personkort. */
-  kind?: 'person';
 }
 
 /** Så många avbrott profilen minns. Fler än så säger inte modellen något nytt. */
@@ -191,17 +186,16 @@ export function storedProfile(profile: Profile): Profile & { version: number } {
 }
 
 function readNotes(value: unknown): Note[] {
+  // Personkorten är borttagna. Svar på dem i en sparad profil säger vem någon
+  // är, inte vilket ordområde ett ja öppnar, och släpps.
   return Array.isArray(value)
-    ? value.filter(isNote).map((note) => {
+    ? value.filter(isNote).filter((note) => (note as unknown as Record<string, unknown>)['kind'] !== 'person').map((note) => {
         const read: Note = { text: note.text.trim(), answer: note.answer };
         if (typeof note.opens === 'string' && note.opens.trim().length > 0) {
           read.opens = note.opens.trim();
         }
         if (isArea(note.area)) {
           read.area = note.area;
-        }
-        if (note.kind === 'person') {
-          read.kind = 'person';
         }
         return read;
       })

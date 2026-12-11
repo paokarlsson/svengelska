@@ -125,8 +125,9 @@ function harvestData(data) {
   for (const list of data.lists ?? []) {
     if (list.own) addList(list.name, list.words, list.level ?? aims.get(list.id) ?? null, age, 'dataexport');
   }
+  // Personkorten är borttagna och skördas inte.
   for (const note of profile?.breaks ?? []) {
-    addBreak(note.text, note.opens, age);
+    if (note.kind !== 'person') addBreak(note.text, note.opens, age);
   }
 }
 
@@ -143,7 +144,7 @@ function harvestLog(log) {
         if (!reply) continue;
         if (event.task === 'list') addList(reply.name, reply.words, levelFromRequest(request), age, 'logg');
         if (event.task === 'intro') for (const item of reply.statements ?? []) addStatement(item.text, item.opens, age);
-        if (event.task === 'break') for (const item of reply.breaks ?? []) addBreak(item.text, item.opens, age);
+        if (event.task === 'break') for (const item of reply.breaks ?? []) if (item.kind !== 'person') addBreak(item.text, item.opens, age);
       }
       // Loggar från innan varje anrop loggades i sin helhet.
       if (event.k === 'list.got') {

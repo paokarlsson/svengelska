@@ -49,8 +49,6 @@ describe('BreakDeck', () => {
 
     deck.answer(item, 'affirm');
     expect(profiles.profile!.breaks).toEqual([breakNote(item, 'affirm')]);
-    // Brett först: ett tomt minne ger ett personkort.
-    expect(item.kind).toBe('person');
     expect(sent).toHaveLength(0);
   });
 

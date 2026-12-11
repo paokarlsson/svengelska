@@ -89,7 +89,7 @@ varvet är slut.
 | `src/manifest.webmanifest`, `src/sw.js` | Det som gör appen installerbar, och service workern som låter den starta utan nät |
 | `docs/nerskalad.md` | Den nerskalade versionen: vad som göms, vad som tillkommer, var planen fick ge sig |
 | `docs/plan.md` | Appen som helhet: vad som är avgjort, vad som är öppet, vilka konstanter som är gissningar |
-| `docs/ai.md` | Var Claude används, vilken modell som gör vad, och vad som blev av förslaget om personkort och minnesknep |
+| `docs/ai.md` | Var Claude används, vilken modell som gör vad, och vad som blev av förslagen om avbrott och minnesknep |
 
 ## Orden
 
@@ -326,25 +326,21 @@ medan en lista skrivs — väntan är femton, tjugo sekunder, och loggen visade 
 gå åt till att trycka på en avstängd knapp. Det räknas inte i
 varvet, rör inte sviten och mäts inte.
 
-Det finns två sorter. Ett **personkort** — `Jag gör gärna saker med händerna`,
-`Jag är oftast ute på helgerna` — säger något om personen: vilken värld exempel
-och minnesknep ska komma ur. De är skrivna som vanor och inte som omdömen om
-sig själv, för `Jag älskar naturen` säger nästan alla ja till. Personkorten
-säger *vad* exemplen handlar om, inte hur en lista byggs. Under varje avbrott står en tyst knapp, «Varför
-frågar appen?», som fäller upp en mening om vad svaret används till — ett kort
-om en själv mitt bland glosorna kan annars kännas som en konstig fråga. Ett
-**upplevelsekort** — resten av det här avsnittet —
-öppnar ett ämne.
+Varje avbrott är ett upplevelsekort: något man gjort, kan eller råkat ut för,
+och det öppnar ett ämne. Här fanns också **personkort** om vem man är — `Jag gör
+gärna saker med händerna`, `Jag är oftast ute på helgerna` — men de är
+borttagna, liksom startrundans frågor om hur man vill ha det: de gav mest brus.
+Under varje avbrott står en tyst knapp, «Varför frågar appen?», som fäller upp
+en mening om vad svaret används till — ett kort om en själv mitt bland glosorna
+kan annars kännas som en konstig fråga.
 
 Varje avbrott hör till ett av tolv områden — ute, sport, musik, skapa, djur,
 mat, spel, vänner, drömmar, resor, teknik, hemma (`intro/areas.ts`) — och
 vilket som kommer härnäst avgörs i kod, inte av Claude: området som frågats
-minst, personkortet först (brett) och upplevelsekorten efter (djupare). Ett ja
-på ett personkort grävs i direkt; ett nej skjuter området bakåt. Skriver Claude
-avbrotten får den en plan — område och sort för varje kort — och skriver bara
-texten.
+minst. Skriver Claude avbrotten får den en plan — ett område för varje kort,
+och det första i området eleven senast sa ja till — och skriver bara texten.
 
-Knasigt får det vara, men aldrig meningslöst. Varje upplevelsekort finns för att ett ja
+Knasigt får det vara, men aldrig meningslöst. Varje avbrott finns för att ett ja
 *öppnar* ett ordområde: `Jag har klappat en ko` öppnar bondgården, `Jag har lagat
 något trasigt med tejp` verktygslådan. Området står på varje frö, följer med
 svaret in i profilen och står bredvid svaret när en lista skrivs. Ett avbrott
@@ -370,7 +366,7 @@ Utan profil visas inga avbrott: det finns då inget att bygga vidare på dem i.
 Ett ord som gått fel eller fått «vet ej» två gånger bland de senaste fem är
 envist. Då skriver Claude, i bakgrunden, en kort och lite knasig mening där
 ordet används — `The cow, although tired, kept walking.` — med svenskan under.
-Meningen tar sin värld ur personkorten och sin ton ur åldern, och har eleven
+Meningen tar sin värld ur det eleven svarat sant på och sin ton ur åldern, och har eleven
 förväxlat ordet med ett annat ska meningen göra skillnaden tydlig. Missar
 ordet igen visas kroken på ett eget kort direkt efter missen, en gång per varv
 och bara så länge ordet är envist.

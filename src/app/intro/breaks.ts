@@ -20,24 +20,16 @@
  * följdfråga som visas om svaret var ja. Med en nyckel skriver Claude nya, och
  * bygger då vidare på det som redan svarats — se `services/break-deck.ts`.
  *
- * **Två sorters avbrott.** Ett *upplevelsekort* — «Jag har klappat en ko» —
- * öppnar ett ämne. Ett *personkort* — «Jag gör gärna saker med händerna» —
- * säger något om personen: vilken värld exempel och minnesknep ska komma ur.
- * Båda bär `opens`; på ett personkort står där vad ett ja säger om personen,
- * inte ett ordområde.
+ * Varje avbrott är ett *upplevelsekort* — något man gjort, kan eller råkat ut
+ * för. Här fanns förut också *personkort* om vem man är («Jag gör gärna saker
+ * med händerna»), och i startrundan påståenden om hur man vill öva. Båda är
+ * borttagna: de gav mest brus.
  *
- * Personkorten säger *vad* exemplen ska handla om, inte *hur* en lista ska
- * byggas. Startrundan frågade förut om sådant — svårighet, udda ord, om man
- * chansar — men de frågorna är borttagna; de gav mest brus.
- *
- * **Vilket som kommer härnäst avgörs här, i kod, och inte av Claude.** Varje
- * avbrott hör till ett område i `AREAS`, och nästa avbrott tas ur området som
- * frågats minst — så att hela livet täcks och inte bara det första som fick
- * ett ja. Inom ett område kommer personkortet först (brett), och
- * upplevelsekorten efter (djupare). Ett ja på ett personkort gräver i samma
- * område direkt; ett nej skjuter området bakåt. Claude skriver korten, men
- * vilket område och vilken sort ett skrivet kort ska ha bestäms av
- * `breakPlan()`.
+ * **Vilket område som kommer härnäst avgörs här, i kod, och inte av Claude.**
+ * Varje avbrott hör till ett område i `AREAS`, och nästa avbrott tas ur
+ * området som frågats minst — så att hela livet täcks och inte bara det första
+ * som fick ett ja. Claude skriver korten, men vilket område ett skrivet kort
+ * ska ha bestäms av `breakPlan()`.
  *
  * Allt här är rent.
  */
@@ -56,11 +48,9 @@ export type { AreaId } from './areas';
  */
 export interface Break {
   text: string;
-  /** Upplevelsekort: ordområdet ett ja öppnar. Personkort: vad ett ja säger om personen. */
+  /** Ordområdet ett ja öppnar. */
   opens: string;
   area?: AreaId;
-  /** `person` för ett personkort. Saknas = ett upplevelsekort. */
-  kind?: 'person';
 }
 
 /**
@@ -87,87 +77,9 @@ export interface Seed extends Break {
  * fingrarna» stod här först, och ett ja till det säger inget om vilka ord
  * någon vill kunna.
  *
- * Först personkorten, ett per område: de frågas innan något upplevelsekort i
- * samma område. De är skrivna som vanor och inte som omdömen om sig själv —
- * «Jag är oftast ute på helgerna» och inte «Jag älskar naturen» — för en vana
- * går att svara ärligt på utan att tänka efter, och ett omdöme som låter bra
- * säger de flesta ja till.
- *
  * ANTAGANDE: urvalet är satt på känsla.
  */
 export const SEEDS: readonly Seed[] = [
-  {
-    text: 'Jag är oftast ute på helgerna',
-    opens: 'trivs ute: exempel kan utspela sig i skog, på sjön och i väder',
-    area: 'outdoors',
-    kind: 'person',
-  },
-  {
-    text: 'Jag håller på med en sport',
-    opens: 'rör sig mycket: exempel kan handla om träning, lag och tävling',
-    area: 'sport',
-    kind: 'person',
-  },
-  {
-    text: 'Jag har nästan alltid musik i öronen',
-    opens: 'lever med musik: exempel kan handla om låtar, ljud och scen',
-    area: 'music',
-    kind: 'person',
-  },
-  {
-    text: 'Jag gör gärna saker med händerna',
-    opens: 'gör hellre än läser: exempel kan handla om att bygga, rita och laga',
-    area: 'making',
-    kind: 'person',
-  },
-  {
-    text: 'Jag pratar med djur jag möter',
-    opens: 'tycker om djur: exempel kan ha djur i huvudrollen',
-    area: 'animals',
-    kind: 'person',
-  },
-  {
-    text: 'Jag provar gärna mat jag aldrig ätit',
-    opens: 'nyfiken på mat: exempel kan handla om att laga och smaka',
-    area: 'food',
-    kind: 'person',
-  },
-  {
-    text: 'Jag spelar något spel nästan varje dag',
-    opens: 'spelar mycket: exempel kan handla om spel, nivåer och regler',
-    area: 'games',
-    kind: 'person',
-  },
-  {
-    text: 'Jag gör helst saker tillsammans med andra',
-    opens: 'social: exempel kan handla om kompisar och att göra saker ihop',
-    area: 'friends',
-    kind: 'person',
-  },
-  {
-    text: 'Jag dagdrömmer ofta',
-    opens: 'har fantasi: exempel får gärna vara påhittade och lite omöjliga',
-    area: 'dreams',
-    kind: 'person',
-  },
-  {
-    text: 'Jag längtar ofta bort till andra platser',
-    opens: 'vill ut i världen: exempel kan handla om resor och andra länder',
-    area: 'travel',
-    kind: 'person',
-  },
-  {
-    text: 'Jag vill veta hur saker fungerar inuti',
-    opens: 'nyfiken på teknik: exempel kan handla om maskiner och hur saker fungerar',
-    area: 'tech',
-    kind: 'person',
-  },
-  {
-    text: 'Jag är helst hemma på kvällarna',
-    opens: 'hemmakär: exempel kan handla om hemmet, kvällar och vardag',
-    area: 'home',
-    kind: 'person',
-  },
   {
     text: 'Jag har sett ett norrsken',
     opens: 'vinter, natthimmel och kyla',
@@ -281,11 +193,8 @@ export function nextBreak(
 /**
  * Ett av `open`, valt så att hela livet täcks och ett ja grävs i.
  *
- * 1. **Ett ja på ett personkort grävs i direkt.** Var det senaste svaret ett ja
- *    på ett personkort, och finns ett upplevelsekort i samma område, kommer det.
- * 2. **Annars området som frågats minst.** Ett område där personkortet fick
- *    nej räknas som frågat dubbelt: det kommer tillbaka, men sist.
- * 3. **Inom området personkortet först**, upplevelsekorten efter.
+ * Området som frågats minst, och inom det ett slumpat kort. Att gräva
+ * djupare i ett ja sköts av följdfrågorna (`followUpOf()`).
  *
  * Avbrott utan område — ur banken, skrivna innan områdena fanns — delar på ett
  * eget område, så att de också får sin tur.
@@ -294,60 +203,39 @@ export function pick(open: readonly Break[], asked: readonly Note[], random: () 
   if (open.length === 0) {
     return null;
   }
-  const dig = digArea(asked);
-  if (dig !== null) {
-    const deeper = open.filter((item) => item.area === dig && item.kind !== 'person');
-    if (deeper.length > 0) {
-      return deeper[Math.floor(random() * deeper.length)];
-    }
-  }
   const weight = areaWeights(asked);
   const weightOf = (item: Break): number => weight.get(item.area ?? NO_AREA) ?? 0;
   const least = Math.min(...open.map(weightOf));
   const area = open.filter((item) => weightOf(item) === least);
-  const person = area.filter((item) => item.kind === 'person');
-  const pool = person.length > 0 ? person : area;
-  return pool[Math.floor(random() * pool.length)];
+  return area[Math.floor(random() * area.length)];
 }
 
 /** Nyckeln avbrott utan område räknas under. */
 const NO_AREA = '';
 
 /**
- * Hur mycket varje område har frågats: ett per svar, och ett till för ett nej
- * på personkortet. «Hoppa över» räknas som frågat — det var en fråga som inte
+ * Hur mycket varje område har frågats: ett per svar. «Hoppa över» räknas som frågat — det var en fråga som inte
  * träffade, och den ska inte komma igen först av alla.
  */
 export function areaWeights(asked: readonly Note[]): Map<string, number> {
   const weight = new Map<string, number>();
   for (const note of asked) {
     const key = note.area ?? NO_AREA;
-    const extra = note.kind === 'person' && note.answer === 'no' ? 1 : 0;
-    weight.set(key, (weight.get(key) ?? 0) + 1 + extra);
+    weight.set(key, (weight.get(key) ?? 0) + 1);
   }
   return weight;
 }
 
-/** Området att gräva i: det senaste svaret, om det var ett ja på ett personkort. */
-function digArea(asked: readonly Note[]): AreaId | null {
-  const last = asked.at(-1);
-  return last !== undefined && last.kind === 'person' && last.answer === 'yes' && last.area !== undefined
-    ? last.area
-    : null;
-}
-
 /**
- * Vad Claude ska skriva härnäst: område och sort för vart och ett av
+ * Vad Claude ska skriva härnäst: området för vart och ett av
  * `BREAKS_PER_REQUEST` avbrott.
  *
  * Samma regler som `pick()`, men på områden i stället för färdiga kort. Det
  * första grävs i området eleven senast sa ja till, om något; resten tas ur de
- * områden som frågats minst. Ett område vars personkort inte frågats får ett
- * personkort, annars ett upplevelsekort.
+ * områden som frågats minst.
  */
 export function breakPlan(asked: readonly Note[], random: () => number = Math.random): BreakSlot[] {
   const weight = areaWeights(asked);
-  const personAsked = new Set(asked.filter((note) => note.kind === 'person').map((note) => note.area));
   const slots: BreakSlot[] = [];
   // Bara ett färskt ja grävs i. Ett gammalt har redan fått sitt.
   const latestYes = asked
@@ -355,7 +243,7 @@ export function breakPlan(asked: readonly Note[], random: () => number = Math.ra
     .reverse()
     .find((note) => note.answer === 'yes' && note.area !== undefined);
   if (latestYes?.area !== undefined) {
-    slots.push({ area: latestYes.area, kind: 'experience' });
+    slots.push({ area: latestYes.area });
     weight.set(latestYes.area, (weight.get(latestYes.area) ?? 0) + 1);
   }
   // Slumpad ordning först, så att lika vägda områden inte alltid kommer i
@@ -370,15 +258,14 @@ export function breakPlan(asked: readonly Note[], random: () => number = Math.ra
     if (slots.some((slot) => slot.area === id)) {
       continue;
     }
-    slots.push({ area: id, kind: personAsked.has(id) ? 'experience' : 'person' });
+    slots.push({ area: id });
   }
   return slots;
 }
 
-/** Ett avbrott Claude ska skriva: i vilket område, och vilken sort. */
+/** Ett avbrott Claude ska skriva: i vilket område. */
 export interface BreakSlot {
   area: AreaId;
-  kind: 'person' | 'experience';
 }
 
 /** Följdfrågan till det senaste avbrottet, om det var ett ja till ett frö som har en. */
@@ -395,25 +282,18 @@ export function followUpOf(asked: readonly Note[]): Break | null {
   return withArea({ text: then, opens: seed.opens }, seed.area);
 }
 
-/** Svaret på ett avbrott som det sparas: med området och sorten, så att modellen vet varför det frågades. */
+/** Svaret på ett avbrott som det sparas: med området, så att modellen vet varför det frågades. */
 export function breakNote(item: Break, response: Response): Note {
   const answer = response === 'affirm' ? 'yes' : response === 'deny' ? 'no' : 'unsure';
   const note: Note = { text: item.text, answer, opens: item.opens };
   if (item.area !== undefined) {
     note.area = item.area;
   }
-  if (item.kind === 'person') {
-    note.kind = 'person';
-  }
   return note;
 }
 
 function asBreak(seed: Seed): Break {
-  const item = withArea({ text: seed.text, opens: seed.opens }, seed.area);
-  if (seed.kind === 'person') {
-    item.kind = 'person';
-  }
-  return item;
+  return withArea({ text: seed.text, opens: seed.opens }, seed.area);
 }
 
 function withArea(item: Break, area: AreaId | undefined): Break {
@@ -439,22 +319,16 @@ export const BREAK_SCHEMA = {
             enum: AREAS.map((area) => area.id),
             description: 'Området ur planen som avbrottet hör till.',
           },
-          kind: {
-            type: 'string',
-            enum: ['person', 'experience'],
-            description: 'person: säger något om eleven. experience: något eleven gjort, kan eller råkat ut för.',
-          },
           text: {
             type: 'string',
             description: 'Ett påstående om eleven i jagform, på svenska, högst tolv ord.',
           },
           opens: {
             type: 'string',
-            description:
-              'experience: ordområdet «sant» öppnar, några ord: «bondgården och djuren där». person: vad «sant» säger om eleven och vilken värld exempel kan komma ur: «trivs ute: exempel kan utspela sig i skogen».',
+            description: 'Ordområdet «sant» öppnar, några ord: «bondgården och djuren där».',
           },
         },
-        required: ['area', 'kind', 'text', 'opens'],
+        required: ['area', 'text', 'opens'],
         additionalProperties: false,
       },
       description: `${BREAKS_PER_REQUEST} avbrott, i planens ordning.`,
@@ -466,17 +340,13 @@ export const BREAK_SCHEMA = {
 
 export const BREAK_INSTRUCTIONS = `Du skriver avbrott till en app där en svensk elev övar engelska glosor. Eleven sveper kort: höger för sant, vänster för falskt, nedåt för att hoppa över. Alla kort i appen är påståenden som är sanna eller falska — aldrig frågor. Mitt bland glosorna lägger appen ibland ett kort som inte har med engelska att göra — ett påstående om eleven, i jagform, som man ler åt och svarar på utan att tänka efter. Kortet presenteras inte som något särskilt; för eleven är det bara nästa kort.
 
-Avbrotten finns för att appen ska lära känna eleven, och svaren används till två saker: att välja teman för nya glosor, och att ge exempelmeningar och minnesknep en värld eleven känner igen sig i. Därför finns två sorters avbrott.
+Svaren används till att välja teman för nya glosor. Varje avbrott är något eleven gjort, kan eller råkat ut för: «Jag har klappat en ko», «Jag har lagat något med tejp». Knasigt är bra, men «sant» måste öppna en värld av ord eleven har nytta av: «Jag kan vissla med fingrarna» öppnar ingenting. I opens skriver du vilket ordområde «sant» öppnar. Skriv inga påståenden om vem eleven är eller hur hen är som person — bara om saker hen gjort eller varit med om.
 
-Ett personkort (person) säger något om vem eleven är: «Jag är oftast ute på helgerna», «Jag gör gärna saker med händerna». Skriv det som en vana och inte som ett omdöme om sig själv — «Jag älskar naturen» säger nästan alla ja till, och då säger svaret ingenting. I opens skriver du vad «sant» säger om eleven och vilken värld exempel kan komma ur.
-
-Ett upplevelsekort (experience) är något eleven gjort, kan eller råkat ut för: «Jag har klappat en ko», «Jag har lagat något med tejp». Knasigt är bra, men «sant» måste öppna en värld av ord eleven har nytta av: «Jag kan vissla med fingrarna» öppnar ingenting. I opens skriver du vilket ordområde «sant» öppnar.
-
-Appen bestämmer område och sort — det står i planen i frågan. Skriv ett avbrott per rad i planen, i samma ordning, och håll dig till området. Står det att ett område grävs i, gå ett steg djupare i det eleven svarat sant på, åt ett oväntat håll: «sant» på «Jag är oftast ute på helgerna» kan bli «Jag har grillat korv i regn».
+Appen bestämmer området — det står i planen i frågan. Skriv ett avbrott per rad i planen, i samma ordning, och håll dig till området. Står det att ett område grävs i, gå ett steg djupare i det eleven svarat sant på, åt ett oväntat håll: «sant» på «Jag har sett ett norrsken» kan bli «Jag har stått ute mitt i natten och frusit».
 
 Varje påstående visas ensamt, ofta ett helt varv efter det det bygger på, och måste gå att förstå utan det. Skriv «Jag skulle vilja träffa en utomjording», inte «Jag skulle vilja träffa det».
 
-Skriv som en människa pratar: korta påståenden på svenska, högst tolv ord, utan frågetecken. Anpassa dem till åldern. Fråga inte om något eleven redan svarat på. Fråga aldrig efter namn, var eleven bor eller går i skolan, eller något annat som pekar ut en person, och inte om hälsa, kropp, tro, politik, pengar eller hur familjen har det. Fråga inte om humor eller ordlek — det vet appen redan.`;
+Skriv som en människa pratar: korta påståenden på svenska, högst tolv ord, utan frågetecken. Anpassa dem till åldern. Fråga inte om något eleven redan svarat på. Fråga aldrig efter namn, var eleven bor eller går i skolan, eller något annat som pekar ut en person, och inte om hälsa, kropp, tro, politik, pengar eller hur familjen har det.`;
 
 /** Planen som den står i frågan till Claude. */
 export function describePlan(plan: readonly BreakSlot[], asked: readonly Note[]): string {
@@ -487,12 +357,9 @@ export function describePlan(plan: readonly BreakSlot[], asked: readonly Note[])
   return plan
     .map((slot, index) => {
       const name = AREAS.find((area) => area.id === slot.area)?.name ?? slot.area;
-      const kind = slot.kind === 'person' ? 'personkort' : 'upplevelsekort';
       const deeper =
-        index === 0 && dig !== undefined && dig.area === slot.area && slot.kind === 'experience'
-          ? ` — grävs i: eleven sa sant på «${dig.text}»`
-          : '';
-      return `${index + 1}. ${kind} i ${slot.area} (${name})${deeper}`;
+        index === 0 && dig !== undefined && dig.area === slot.area ? ` — grävs i: eleven sa sant på «${dig.text}»` : '';
+      return `${index + 1}. ${slot.area} (${name})${deeper}`;
     })
     .join('\n');
 }
@@ -525,11 +392,7 @@ export function breaksFromReply(reply: unknown, asked: readonly Note[]): Break[]
     const opens = typeof record['opens'] === 'string' ? record['opens'].trim() : '';
     if (text.length > 0 && text.length <= 120 && opens.length > 0 && !done.has(text.toLowerCase())) {
       done.add(text.toLowerCase());
-      const written = withArea({ text, opens: opens.slice(0, 120) }, isArea(record['area']) ? record['area'] : undefined);
-      if (record['kind'] === 'person') {
-        written.kind = 'person';
-      }
-      kept.push(written);
+      kept.push(withArea({ text, opens: opens.slice(0, 120) }, isArea(record['area']) ? record['area'] : undefined));
     }
   }
   return kept;
