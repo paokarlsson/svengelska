@@ -1,9 +1,14 @@
 /**
- * Nivån som den spåras: provet i startrundan, flyttat av varven sedan dess.
+ * Nivån som den spåras: testet i startrundan, flyttat av varven sedan dess.
  *
- * Provet är åtta till tio kort. Det räcker för att börja, men inte för att
- * veta — en lyckad gissning flyttar det ett steg, och den som var trött den
- * kvällen hamnar ett steg för lågt. Varven rättar det.
+ * **Nivån är ett spann**, «mellan 3 och 5», och inte ett steg. Testet är tio
+ * kort; det räcker för att börja men inte för att veta, och ett spann säger
+ * hur mycket appen vet. Varven smalnar av det: en lista mitt i spannet som går
+ * lagom bra drar ihop det runt listans nivå, en för lätt lista lyfter golvet,
+ * en för svår sänker taket. Provorden — ett ord strax under spannet och två
+ * strax över i varje ny lista — vidgar det igen när det ligger fel.
+ *
+ * Det enda steg resten av appen ser är `skillOf()`: mitten av spannet.
  *
  * **Bara ord som aldrig setts räknas**, och bara första gången. Det är de enda
  * kort där «rätt i tempo» betyder *kunde redan*. Satt nästan alla låg listan
@@ -17,7 +22,7 @@
  * Allt här är rent. Anteckningarna görs av `ProfileStore.noteRound()`.
  */
 import { WordPair } from '../words/word-catalog';
-import { warmupWords, wordsOnStep } from './intro-run';
+import { warmupWords, wordsOnStep } from './placement';
 import { Profile, RoundNote, TOP_LEVEL } from './profile';
 
 /** Nya kort ett varv behöver för att säga något om nivån. Ett varv med tio nya ord har tjugo. */
@@ -36,32 +41,81 @@ export const MIN_ANSWERED = 8;
 export const TOO_EASY = 0.85;
 export const TOO_HARD = 0.25;
 
-/** Nivån som listorna skrivs mot, 0–`TOP_LEVEL`, eller `null` om inget vet. */
-export function skillOf(profile: Profile): number | null {
+/** Spannet nivån ligger i, lägst och högst. */
+export type Range = [number, number];
+
+/**
+ * Spannet nivån ligger i just nu, eller `null` om inget vet.
+ *
+ * Börjar i testets spann (eller i testets steg, för en profil från före
+ * spannet, eller i första varvets nivå för den som hoppade över testet) och
+ * flyttas av varje varv i tur och ordning.
+ */
+export function skillRange(profile: Profile): Range | null {
   const rounds = profile.rounds ?? [];
-  let skill = profile.level ?? rounds.find(counts)?.aim ?? null;
-  if (skill === null) {
+  const start = profile.range ?? (profile.level !== null ? [profile.level, profile.level] : null);
+  const first = rounds.find(counts)?.aim ?? null;
+  let range: Range | null = start !== null ? [start[0], start[1]] : first !== null ? [first, first] : null;
+  if (range === null) {
     return null;
   }
   for (const round of rounds) {
-    skill = moved(skill, round);
+    range = narrowed(range, round);
   }
-  return skill;
+  return range;
 }
 
-/** Nivån efter ett varv. */
+/** Nivån som listorna skrivs mot, 0–`TOP_LEVEL`, eller `null` om inget vet. Mitten av spannet. */
+export function skillOf(profile: Profile): number | null {
+  const range = skillRange(profile);
+  return range === null ? null : Math.round((range[0] + range[1]) / 2);
+}
+
+/**
+ * Spannet efter ett varv.
+ *
+ * Provorden först. Ett ord över spannet som satt direkt lyfter taket till
+ * steget ovanför ordet; ett ord under som inte satt sänker golvet till ordets
+ * steg. Ett ord över som inte satt, eller under som satt, är väntat och säger
+ * inget. Ett enda ord flyttar bara ena kanten: det vidgar spannet, och det är
+ * listorna som smalnar av det.
+ *
+ * Sedan listans nya ord, med samma trösklar som förut. För lätt: golvet går
+ * till steget ovanför listan. För svårt: taket till steget under. Lagom: nivån
+ * ligger nära listans, och spannet dras ihop till ett steg runt den — men bara
+ * om listan låg i eller intill spannet. En lagom lista långt under säger att
+ * även lätta ord tar tid, inte var nivån ligger.
+ */
+export function narrowed(range: Range, round: RoundNote): Range {
+  let [low, high] = range;
+  for (const probe of round.probes ?? []) {
+    if (probe.hit && probe.step >= high) {
+      high = Math.min(TOP_LEVEL, probe.step + 1);
+    } else if (!probe.hit && probe.step < low) {
+      low = Math.max(0, probe.step);
+    }
+  }
+  if (counts(round)) {
+    const rate = round.hits / round.answered;
+    const aim = round.aim;
+    if (rate >= TOO_EASY) {
+      low = Math.min(TOP_LEVEL, Math.max(low, aim + 1));
+      high = Math.max(high, low);
+    } else if (rate <= TOO_HARD) {
+      high = Math.max(0, Math.min(high, aim - 1));
+      low = Math.min(low, high);
+    } else if (aim >= low - 1 && aim <= high + 1) {
+      low = Math.max(low, aim - 1);
+      high = Math.min(high, aim + 1);
+    }
+  }
+  return low <= high ? [low, high] : [high, low];
+}
+
+/** Nivån efter ett varv, för den som bara har ett steg. Se `narrowed()`. */
 export function moved(skill: number, round: RoundNote): number {
-  if (!counts(round)) {
-    return skill;
-  }
-  const rate = round.hits / round.answered;
-  if (rate >= TOO_EASY) {
-    return Math.min(TOP_LEVEL, Math.max(skill, round.aim + 1));
-  }
-  if (rate <= TOO_HARD) {
-    return Math.max(0, Math.min(skill, round.aim - 1));
-  }
-  return skill;
+  const [low, high] = narrowed([skill, skill], round);
+  return Math.round((low + high) / 2);
 }
 
 function counts(round: RoundNote): boolean {
@@ -81,6 +135,12 @@ export function describeSkill(profile: Profile): string | null {
     return null;
   }
   const lines = [levelText(skill)];
+  const [low, high] = skillRange(profile) ?? [skill, skill];
+  if (high - low >= 2) {
+    const sure = low > 0 ? `eleven klarar säkert ord som ${quoted(wordsOnStep(low - 1))}` : 'eleven kan ha svårt även med de lättaste orden';
+    const above = high < TOP_LEVEL ? `, men troligen inte ${quoted(wordsOnStep(high))}` : '';
+    lines.push(`Nivån är osäker än: ${sure}${above}.`);
+  }
   if (profile.level !== null && skill !== profile.level) {
     lines.push(
       skill > profile.level
@@ -119,7 +179,7 @@ export function warmupFor(profile: Profile | null): WordPair[] | null {
   if (profile === null || profile.level === null) {
     return null;
   }
-  return warmupWords(Math.min(profile.level, skillOf(profile) ?? profile.level));
+  return warmupWords(Math.min(profile.level, skillRange(profile)?.[0] ?? profile.level));
 }
 
 /**

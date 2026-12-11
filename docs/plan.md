@@ -434,29 +434,23 @@ som skriver CSV:n.
 En skriven lista visades först som utkast. Det är borttaget: valet av ord ska
 ligga under ytan, och listan sparas och körs direkt.
 
-**Appen frågar vem man är innan den frågar vad man kan.** Startrundan
-(`intro/intro-run.ts`) är fyra kort om intressen, två om ålder, ett om varför
-man övar, och sedan en trappa av riktiga ord varvad med avbrott och resten av
-intressena. Fyra saker i den är beslut:
+**Appen frågar vad man vill öva på, och sedan vad man kan.** Startrundan
+(`intro/intro-run.ts`) är tio teman att trycka i och ett nivåtest på tio svep
+(`intro/placement.ts`). Tre saker i den är beslut:
 
-- *Samma kort som resten.* En startrunda med egna knappar hade lärt ut ett
-  gränssnitt som aldrig används igen. Den som svarat på «Jag gillar djur» kan
-  gesten innan första glosan kommer.
-- *Intressena först, provet efter åldern.* Det första en ny användare möter ska
-  inte gå att svara fel på. Men provet börjar där åldern säger att det är
-  troligt, och därför kommer åldern före det — en vuxen ska inte börja vid
-  `cat`. Provet läggs ut mellan de andra korten i stället för sist, så att det
-  inte blir ett prov i slutet.
-- *Ingen personlighet.* Här fanns först fem drag — om det får vara svårt, udda
-  eller nyttiga ord, om man chansar — som vart och ett skulle ändra en lista.
-  De är borttagna: i praktiken gav de mest brus, och fem kort till innan något
-  hände. Nivån och intressena är det listorna skrivs efter.
-- *Två kort per trappsteg, ett sant och ett falskt.* Ett ensamt sant/falskt-kort
-  är ett myntkast; med två går det inte att svepa sig uppåt genom att svara
-  samma sak på allt. Det är samma räkning som gav kortet sitt tredje svar.
+- *Inga frågor om vem man är.* Här fanns först intressen som påståenden, ålder,
+  skäl, fem personlighetsdrag och avbrott. I praktiken gav de mest brus, och var
+  femton kort innan det första ordet. Teman och nivå är det listorna skrivs
+  efter; resten lär sig appen av vilka listor som väljs.
+- *Ett rutnät, inte en trappa.* Testet hoppar upp vid rätt och ner vid fel eller
+  vet ej, stort först och smått sist, och vägarna möts. Med tio ord per steg
+  hänger nivån inte på ett enda ord, och ett slarvfel kostar ett halvsteg i
+  slutet och inte ett helt steg.
+- *Påhittade ord.* Ett sant/falskt-kort är ett myntkast för den som chansar. Två
+  ord som inte finns visar vem som gör det, och sänker golvet i spannet.
 
 Profilen bor under `svengelska-profile`, för sig, och följer med frågan till
-modellen som några rader text. Den ersätter *inte* mätningen: trappan säger var
+modellen som några rader text. Den ersätter *inte* mätningen: testet säger var
 det är lagom att börja, och därefter är det framstegen som vet. Nivån flyttas
 av hur nya ord går på första försöket (`intro/skill.ts`): en lista där nästan
 allt satt direkt låg under nivån, en där nästan inget satt låg över. Det är den

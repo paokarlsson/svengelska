@@ -15,6 +15,7 @@ function summary(more: Partial<RoundSummary> = {}): RoundSummary {
     mastered: 0,
     longest: 8,
     fresh: { answered: 18, hits: 17 },
+    probes: [],
     ...more,
   };
 }
@@ -49,5 +50,16 @@ describe('ProfileStore', () => {
     store.noteRound('gammal', null, summary());
     store.noteRound('egen', 3, summary({ fresh: { answered: 0, hits: 0 } }));
     expect(store.profile!.rounds).toBeUndefined();
+  });
+
+  it('antecknar provorden och minns att de frågats', () => {
+    const store = new ProfileStore();
+    store.save({ ...emptyProfile(), level: 4, range: [3, 5], probed: ['cat'] });
+    store.noteRound('egen', 4, summary({ probes: [{ step: 5, hit: true }] }), ['to deny', 'cat']);
+
+    const read = new ProfileStore().profile!;
+    expect(read.rounds![0].probes).toEqual([{ step: 5, hit: true }]);
+    expect(read.probed).toEqual(['cat', 'to deny']);
+    expect(read.range).toEqual([3, 5]);
   });
 });

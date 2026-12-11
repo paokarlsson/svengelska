@@ -27,8 +27,8 @@ faktiskt — att förkasta `dog = katt` tar längre tid än att bekräfta `dog =
 hållet.
 
 De lätta orden är elevens egna: behärskade ord om sådana finns, annars ord ur
-startrundans trappa från de två stegen under nivån (`warmupWords()`), och bara
-för den som inte gjort trappan mätstickan `dog`, `red`, `yes`. Så var det inte
+nivåtestets exempelord från de två stegen under nivån (`warmupWords()`), och bara
+för den som inte gjort testet mätstickan `dog`, `red`, `yes`. Så var det inte
 först — loggen visade `red = röd` inleda varv för en vuxen som klarade
 `although`.
 
@@ -52,11 +52,12 @@ varvet är slut.
 | `src/app/services/list-writer.ts`, `claude-call.ts` | Önskemål in, lista ut — och det enda anropet till Anthropic |
 | `src/app/services/backend.ts` | Adressen till appens server, som håller nycklarna till Claude och ElevenLabs |
 | `src/app/services/api-key-store.ts`, `list-store.ts`, `profile-store.ts` | Vägen till Claude via servern (och bortstädningen av en gammal egen nyckel), de egna listorna och profilen |
-| `src/app/intro/` | Startrundan: korten som lär känna den som övar, och profilen de blir |
-| `src/app/intro/skill.ts` | Nivån som den spåras: startrundan först, varven sedan |
+| `src/app/intro/` | Startrundan: temana och nivåtestet, och profilen de blir |
+| `src/app/intro/placement.ts` | Nivåtestet: rutnätet, ordbanken med tio ord per steg, de påhittade orden och provorden till varven |
+| `src/app/intro/skill.ts` | Nivån som ett spann: testet först, varven och provorden sedan |
 | `src/app/intro/breaks.ts`, `intro/areas.ts`, `services/break-deck.ts` | Avbrotten: något helt annat mitt bland orden, områdena de sprids över, och vad som byggs vidare på dem |
 | `src/app/words/memory-hook.ts`, `services/hook-store.ts` | Minnesknepen: när ett ord är envist, och meningen som ska få det att fastna |
-| `src/app/intro/intro-writing.ts`, `services/intro-writer.ts` | Startrundans påståenden skrivna av Claude, när det finns en nyckel |
+| `src/app/intro/intro-writing.ts`, `services/intro-writer.ts` | Påståenden skrivna av Claude åt den gamla startrundan. Används inte av startrundan längre, men uppdraget finns kvar i servern |
 | `src/app/words/practice-summary.ts` | Hur övningen gått — svåra ord, ord som sitter, tidsåtgång — som Claude får läsa det |
 | `src/app/services/ai.ts` | Varje anrop till Claude, och loggen av det |
 | `src/app/services/shared-key.ts` | En nyckel i en gammal delad länk: tas bort ur adressen före start, används inte |
@@ -271,57 +272,53 @@ nyckel, `svengelska-ai-cost`; «Börja om» rör den inte. Varje `ai.got` i logg
 
 ### Startrundan
 
-Den som öppnar appen första gången möts inte av en lista utan av några kort om
-sig själv, svepta med samma tre gester som resten: `Jag lyssnar på musik varje
-dag`, `Jag har sett samma film fler än tre gånger`. Efter fyra sådana kommer
-ålder och skäl, och sedan blandas två sorters kort:
+Den som öppnar appen första gången får två saker att göra, och inga frågor om
+vem hen är:
 
-- **En trappa av riktiga ord**, nio steg från `cat` till `obsequious`, med en
-  fälla på varje steg (`eventually = eventuellt`, `sensible = sensibel`). Den
-  börjar där åldern säger att det är troligt — en vuxen vid `reluctant`, ett
-  barn vid `cat` — och går upp eller ner tills ett klarat steg ligger under ett
-  som inte höll.
-- **Resten av intressena**, valda efter åldern: en vuxen tillfrågas om engelska
-  i jobbet, en tioåring om rymden.
+1. **Välja teman.** Tio knappar — djur och natur, mat, resor, sport, musik, film,
+   spel, teknik, kropp och hälsa, jobb och vardag — och så många man vill. Det
+   är vad listorna skrivs om. Resten lär sig appen av vilka listor som väljs och
+   vilka ord som sitter.
+2. **Nivåtestet.** Tio svep: åtta riktiga ord och två påhittade.
 
-Efter varje trappsteg kommer ett avbrott (se nedan) och ett påstående, så att
-det inte blir ett prov i slutet.
+Här fanns förut påståenden om intressen, ålder och skäl, avbrott och följdfrågor
+som Claude skrev. De gav mest brus, och var femton kort innan det första ordet.
 
-Här fanns också fem påståenden om hur man vill ha det — om det får vara svårt,
-om udda ord är roliga, om man tröttnar fort, om man chansar hellre än säger vet
-ej. De är borttagna: de gav mest brus i listorna, och var fem kort till innan
-något hände. Listorna skrivs efter nivån, åldern och intressena. Så
-var det inte först: tolv intressen, sedan ålder, sedan trappan från `cat` med
-fem steg. Loggen från en vuxen som läser engelska till vardags visade vad det
-gav — taket nått på åtta kort, en första lista om mjöl och deg, och sedan
-Skolan med nitton rätt av tjugo. «Lite fånigt enkelt.»
+**Nivåtestet är ett rutnät där grenarna växer ihop** (`intro/placement.ts`).
+Testet står på en position mellan 0 och 9 och frågar ett ord från steget där.
+Rätt flyttar upp, fel eller vet ej flyttar ner, med stora hopp först och små
+sist (2, 1,5, 1, 1 och sedan fyra halvsteg). Eftersom två svar med samma hopp
+tar ut varandra hamnar «rätt, fel» där «fel, rätt» gör, och vägarna möts: ett
+träd med åtta frågor och två utfall vore 511 noder och 256 slut, rutnätet har
+75 noder och 14 slutpositioner. Testet
+börjar mitt på skalan, så åldern behövs inte.
 
-**Med en nyckel skrivs påståendena av Claude** (`intro/intro-writing.ts`). Så
-fort åldern är avgjord beställs resten av rundan: åtta påståenden som vart och
-ett öppnar ett ordområde, vardagliga och knasiga om vartannat. Under tiden — skälet och
-trappans första steg, ungefär vad det tar att skriva dem — ligger de fasta
-påståendena kvar, och de tar över helt om det inte går. Ingen väntar. Kortet som
-ligger framme byts aldrig ut. Trappan skrivs inte om: den är ett instrument, och
-ett instrument som skrivs om för varje mätning mäter inte samma sak två gånger.
+Orden kommer ur en bank med tio ord per steg, fem sanna och fem falska
+påståenden, från `cat` till `obsequious`. Vilket ord på ett steg som visas
+slumpas, så att nivån inte hänger på ett enda ord, men vägen beror bara på
+svaren. De falska är fällor (`actually = aktuellt`, `chef = chef`,
+`sensible = sensibel`), och det första ordkortet är alltid sant.
 
-Svaren blir en profil: intressen, ett åldersspann, om man övar frivilligt, och
-var det är lagom att börja. Med den kan appen välja tema
-själv («Välj åt mig» under «Ny lista»), och det är så samma app kan skriva om
-stallet åt en tioåring och om jobbresor åt en fyrtiofemåring utan att någon
-ställer in en nivå.
+**De påhittade orden** (`to flurge = att fnissa`) avslöjar den som chansar. Det
+ärliga svaret är falskt eller vet ej; den som svarar sant chansar, och då sänks
+golvet i spannet ett steg per gång. Det är samma knep som ja/nej-proven
+(LexTALE och Mearas test) använder.
 
-Nivån skickas till modellen som *ord* och inte som en siffra — «klarar
-`reluctant` men inte `to sue`» — eftersom det betyder samma sak för alla som kan
-engelska. Åldern skickas som ett spann, aldrig som ett tal, och inget namn
-frågas efter. Varje kort går att hoppa över, och hela rundan likaså.
+Testet lämnar ett **spann**, ett steg åt vardera hållet från slutpositionen:
+«mellan 3 och 5». Se «Nivån spåras» nedan.
+
+Svaren blir en profil: teman, nivå, spann och orden som frågats. Med den kan
+appen välja tema själv («Välj åt mig» under «Ny lista»). Nivån skickas till
+modellen som *ord* och inte som en siffra — «klarar `reluctant` men inte
+`to sue`» — eftersom det betyder samma sak för alla som kan engelska. Hela rundan
+går att hoppa över.
 
 ### Avbrotten
 
 Mitt bland orden ligger ibland ett kort som inte har med engelska att göra:
 `Jag har sett ett norrsken`, `Jag tycker att ananas hör hemma på pizza`. Inget på
 kortet säger att det är ett avbrott — för den som sveper är det bara nästa kort,
-och det svaras på som alla andra påståenden. Ett kommer efter
-varje trappsteg i startrundan, ett mitt i varje varv, och så många man hinner
+och det svaras på som alla andra påståenden. Ett kommer mitt i varje varv, och så många man hinner
 medan en lista skrivs — väntan är femton, tjugo sekunder, och loggen visade dem
 gå åt till att trycka på en avstängd knapp. Det räknas inte i
 varvet, rör inte sviten och mäts inte.
@@ -379,22 +376,36 @@ det går att se om ordet sitter bättre efteråt.
 
 ### Nivån spåras
 
-Startrundan är en första gissning. Efter den växer profilen av sig själv, och
-det som lagras är det som hänt och inte slutsatsen — vad appen tror räknas fram
-vid läsning.
+Testet är en första gissning. Efter det växer profilen av sig själv, och det som
+lagras är det som hänt och inte slutsatsen — vad appen tror räknas fram vid
+läsning (`skillRange()` i `intro/skill.ts`).
 
-**Nivån** flyttas av ord som aldrig setts förut. Första försöket på ett nytt ord
-är det enda kort där «rätt i tempo» betyder *kunde redan*, så varje varv
-antecknar hur många nya ord det hade och hur många som satt direkt, och vilken
-nivå listan skrevs för. Satt minst 85 % låg listan under nivån, och nivån går
-upp till steget ovanför listan; satt högst 25 % går den ner. Nivån flyttas
-aldrig längre än listan bär: Skolan (räknad som steg 1) med nitton rätt säger
-inget om den som redan står på steg 4. Varje skriven lista bär nivån den skrevs
-för, och det är den nivån — inte provets — som nästa lista skrivs mot.
+**Nivån är ett spann**, inte ett steg, och listorna skrivs mot mitten av det.
+Tio kort räcker för att börja men inte för att veta, och spannet säger hur
+mycket appen vet. Är det brett står det i frågan till Claude att nivån är
+osäker, och listan läggs i mitten.
 
-Görs startrundan om behålls inte varvens anteckningar om nivån: ett
-nytt prov är en ny utgångspunkt. En profil från före trappans nio steg flyttas
-till den nya skalan när den läses.
+**Varven smalnar av det.** Första försöket på ett nytt ord är det enda kort där
+«rätt i tempo» betyder *kunde redan*, så varje varv antecknar hur många nya ord
+det hade, hur många som satt direkt, och vilken nivå listan skrevs för. Satt
+minst 85 % låg listan under nivån, och golvet går upp till steget ovanför
+listan; satt högst 25 % går taket ner till steget under. Gick det lagom dras
+spannet ihop till ett steg runt listans nivå — men bara om listan låg i eller
+intill spannet: Skolan (räknad som steg 1) säger inget om den som står på steg 4.
+
+**Provorden vidgar det igen när det ligger fel.** En lista som är ny (minst
+halva varvet nya ord) får tre ord ur nivåtestets bank: ett strax under spannet
+och två strax över. Ett ord över som sitter direkt lyfter taket; ett ord under
+som inte sitter sänker golvet. Ett ord frågas bara en gång, i testet eller i ett
+varv. Provorden räknas inte in i listans siffror, och bara första försöket från
+engelska räknas, som i testet.
+
+**Listorna skrivs så att ungefär fyra av tio ord är nya** och resten ligger
+strax under: tillräckligt nytt för att lära, tillräckligt nära för att fastna.
+
+Görs startrundan om behålls inte varvens anteckningar om nivån: ett nytt test är
+en ny utgångspunkt. En profil från före spannet har bara ett steg, och spannet
+är då det steget.
 
 ### Börja om
 

@@ -26,10 +26,9 @@ import {
 } from '../swipe-view/swipe-view.component';
 import { RoundSummary, Task, TrainingSession } from '../training/session';
 import { CALIBRATION_CARDS } from '../training/calibration';
-import { ROUND_WORDS } from '../training/round';
 import { TrainingEngine } from '../training/training-engine';
 import { Response } from '../training/word-state';
-import { WordBlock } from '../words/word-catalog';
+import { DirectedWord, WordBlock, WordPair } from '../words/word-catalog';
 import { wordKey } from '../words/word-catalog';
 import { WordLibrary } from '../words/word-library';
 import { Tracker } from '../services/tracker';
@@ -38,7 +37,10 @@ import { BREAK_AT, BreakDeck } from '../services/break-deck';
 import { DueHook, HookStore } from '../services/hook-store';
 import { ListRefill } from '../services/list-refill';
 import { Break } from '../intro/breaks';
-import { skillOf, warmupFor } from '../intro/skill';
+import { skillOf, skillRange, warmupFor } from '../intro/skill';
+import { probeWords } from '../intro/placement';
+import { ROUND_WORDS, isNew } from '../training/round';
+import { RoundProbe } from '../training/session';
 
 /** Så många flyttade håll som skrivs ut under slutkortet. */
 const ADVANCED_SHOWN = 4;
@@ -120,13 +122,16 @@ export class SessionViewComponent implements OnInit, OnDestroy {
   }
 
   start(): void {
+    const fresh = this.library.playable(this.list);
+    this.probes = this.probesFor(fresh);
     this.session = new TrainingSession(
       this.engine,
       this.library.words,
-      this.library.playable(this.list),
+      fresh,
       Math.random,
       Date.now(),
       warmupFor(this.profiles.profile) ?? undefined,
+      this.probes,
     );
     this.summary = null;
     this.record = false;
@@ -354,6 +359,27 @@ export class SessionViewComponent implements OnInit, OnDestroy {
     );
   }
 
+  /** Provorden i varvet som pågår. */
+  private probes: RoundProbe[] = [];
+
+  /**
+   * Provorden till ett varv: bara när listan är ny — minst halva varvet nya
+   * ord — och bara med ett spann att pröva. En lista som repeteras ska få
+   * repeteras i fred. Se `probeWords()`.
+   */
+  private probesFor(fresh: readonly WordPair[]): RoundProbe[] {
+    const profile = this.profiles.profile;
+    const range = profile === null ? null : skillRange(profile);
+    const statOf = (word: DirectedWord) => this.engine.statFor(word);
+    const unseen = fresh.filter((pair) => isNew(pair, statOf)).length;
+    if (profile === null || range === null || unseen < ROUND_WORDS / 2) {
+      return [];
+    }
+    const probed = new Set(profile.probed ?? []);
+    const known = new Set(this.library.words.map((pair) => pair.en));
+    return probeWords(range, (en) => probed.has(en) || known.has(en));
+  }
+
   /** Nivån som profilen säger just nu, för loggen. */
   private skill(): number | null {
     const profile = this.profiles.profile;
@@ -378,7 +404,12 @@ export class SessionViewComponent implements OnInit, OnDestroy {
       const { advanced, ...numbers } = this.summary;
       const aim = this.library.aimOf(this.list);
       const before = this.skill();
-      this.profiles.noteRound(this.list.id, aim, this.summary);
+      this.profiles.noteRound(
+        this.list.id,
+        aim,
+        this.summary,
+        this.session.probesInRound,
+      );
       this.tracker.log('round.end', {
         ...numbers,
         advanced: advanced.length,
