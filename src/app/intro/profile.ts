@@ -8,17 +8,16 @@
  * och en åt en fyrtiofemåring som reser i jobbet, utan att någon av dem ställer
  * in en nivå.
  *
- * Två saker här *spåras* och sätts inte bara en gång:
+ * Nivån *spåras* och sätts inte bara en gång. Startrundans prov ger en första
+ * gissning (`level`). Varven flyttar den sedan (`rounds`), och det är den
+ * flyttade nivån listorna skrivs mot. Se `skill.ts`.
  *
- * - **Nivån.** Startrundans prov ger en första gissning (`level`). Varven
- *   flyttar den sedan (`rounds`), och det är den flyttade nivån listorna
- *   skrivs mot. Se `skill.ts`.
- * - **Personligheten.** Startrundan frågar om fem drag (`traits`), och vad
- *   någon faktiskt gör — avbryter varv, chansar, säger vet ej — samlas i
- *   `habits`. Se `personality.ts`.
+ * Här fanns förut också en personlighet: fem drag som startrundan frågade om
+ * (`traits`) och vanor räknade ur varven (`habits`). Den är borttagen — den gav
+ * mest brus i listorna. En profil som sparats med dem läses utan dem.
  *
- * I båda fallen lagras det som hänt och inte slutsatsen. Vad appen tror om
- * nivån och personligheten räknas fram vid läsning, av samma skäl som ett ords
+ * Det som lagras är det som hänt och inte slutsatsen. Vad appen tror om nivån
+ * räknas fram vid läsning, av samma skäl som ett ords
  * etikett gör det i framstegsdokumentet: sparas både underlaget och slutsatsen
  * kan de glida isär.
  *
@@ -70,30 +69,6 @@ export interface Note {
 /** Så många avbrott profilen minns. Fler än så säger inte modellen något nytt. */
 export const BREAKS_KEPT = 30;
 
-/** Dragen startrundan frågar om. Vad de betyder står i `personality.ts`. */
-export const TRAIT_IDS = ['challenge', 'playful', 'practical', 'persistent', 'careful'] as const;
-export type TraitId = (typeof TRAIT_IDS)[number];
-
-/** Vad någon sa om sig själv: för (1), emot (−1) eller vet ej (0). */
-export type Said = -1 | 0 | 1;
-
-/**
- * Vad någon *gör*, räknat. Underlaget för de drag som går att se i övningen.
- *
- * Bara räknare, aldrig en kvot: en kvot ur tre varv och en ur trettio ser
- * likadana ut, och vilken av dem det är avgör hur mycket den får väga.
- */
-export interface Habits {
-  /** Varv som spelades till slut. */
-  finished: number;
-  /** Varv som lämnades efter att några kort besvarats. Se `LEFT_AFTER`. */
-  left: number;
-  /** Fel svar, i varv som räknades. */
-  misses: number;
-  /** «Vet ej», i varv som räknades. */
-  unsure: number;
-}
-
 /**
  * Hur ett varvs nya ord gick. Underlaget för att flytta nivån.
  *
@@ -113,12 +88,6 @@ export interface RoundNote {
 
 /** Så många varv nivån minns. De äldsta faller bort; nivån ska kunna röra sig. */
 export const ROUNDS_KEPT = 12;
-
-/**
- * Så många kort ett varv ska ha besvarats innan det räknas som lämnat.
- * Den som lämnar på första kortet har valt fel lista, inte gett upp.
- */
-export const LEFT_AFTER = 3;
 
 export interface Profile {
   /** Det den som övar sa ja till, som det ska stå i frågan till modellen. */
@@ -144,20 +113,12 @@ export interface Profile {
    * den ordning de besvarades, de senaste `BREAKS_KEPT`.
    */
   breaks?: Note[];
-  /** Vad hen sa om sig själv i startrundan, drag för drag. Saknas = inte frågad. */
-  traits?: Partial<Record<TraitId, Said>>;
-  /** Vad hen gjort sedan. Saknas tills första varvet. */
-  habits?: Habits;
   /** Första varvet på de senaste listorna, äldst först. */
   rounds?: RoundNote[];
 }
 
 export function emptyProfile(): Profile {
   return { interests: [], age: null, voluntary: null, level: null };
-}
-
-export function emptyHabits(): Habits {
-  return { finished: 0, left: 0, misses: 0, unsure: 0 };
 }
 
 /** Om profilen säger något alls. En tom profil ska inte nämnas för modellen. */
@@ -168,8 +129,7 @@ export function saysSomething(profile: Profile): boolean {
     profile.voluntary !== null ||
     profile.level !== null ||
     (profile.notes?.length ?? 0) > 0 ||
-    (profile.breaks ?? []).some((note) => note.answer !== 'unsure') ||
-    Object.values(profile.traits ?? {}).some((said) => said !== 0)
+    (profile.breaks ?? []).some((note) => note.answer !== 'unsure')
   );
 }
 
@@ -213,14 +173,6 @@ export function readProfile(value: unknown): Profile {
     profile.breaks = breaks;
   }
 
-  const traits = readTraits(raw['traits']);
-  if (traits !== null) {
-    profile.traits = traits;
-  }
-  const habits = readHabits(raw['habits']);
-  if (habits !== null) {
-    profile.habits = habits;
-  }
   const rounds = Array.isArray(raw['rounds']) ? raw['rounds'].filter(isRoundNote) : [];
   if (rounds.length > 0) {
     profile.rounds = rounds.slice(-ROUNDS_KEPT).map((note) => ({
@@ -254,38 +206,6 @@ function readNotes(value: unknown): Note[] {
         return read;
       })
     : [];
-}
-
-function readTraits(value: unknown): Partial<Record<TraitId, Said>> | null {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    return null;
-  }
-  const raw = value as Record<string, unknown>;
-  const traits: Partial<Record<TraitId, Said>> = {};
-  let any = false;
-  for (const id of TRAIT_IDS) {
-    const said = raw[id];
-    if (said === -1 || said === 0 || said === 1) {
-      traits[id] = said;
-      any = true;
-    }
-  }
-  return any ? traits : null;
-}
-
-function readHabits(value: unknown): Habits | null {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    return null;
-  }
-  const raw = value as Record<string, unknown>;
-  const habits = emptyHabits();
-  for (const key of Object.keys(habits) as (keyof Habits)[]) {
-    const count = raw[key];
-    if (isNumber(count) && count >= 0) {
-      habits[key] = Math.round(count);
-    }
-  }
-  return habits;
 }
 
 function isRoundNote(value: unknown): value is RoundNote {

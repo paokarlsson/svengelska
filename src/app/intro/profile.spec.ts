@@ -48,23 +48,17 @@ describe('readProfile', () => {
     const profile: Profile = {
       ...emptyProfile(),
       level: 7,
-      traits: { challenge: 1, careful: -1, playful: 0 },
-      habits: { finished: 3, left: 1, misses: 7, unsure: 2 },
       rounds: [{ list: 'egen-deg', aim: 4, answered: 18, hits: 16 }],
       breaks: [{ text: 'Jag har sett ett norrsken', answer: 'yes', opens: 'vinter och natthimmel' }],
     };
     expect(readProfile(JSON.parse(JSON.stringify(storedProfile(profile))))).toEqual(profile);
   });
 
-  it('släpper drag, vanor och varv den inte känner igen', () => {
+  it('släpper varv den inte känner igen', () => {
     const profile = readProfile({
       version: PROFILE_VERSION,
-      traits: { challenge: 2, lazy: 1, careful: -1 },
-      habits: { finished: -3, left: 'många', misses: 4 },
       rounds: [{ list: 'a', aim: 2, answered: 10, hits: 30 }, { list: 'b' }, 'skräp'],
     });
-    expect(profile.traits).toEqual({ careful: -1 });
-    expect(profile.habits).toEqual({ finished: 0, left: 0, misses: 4, unsure: 0 });
     expect(profile.rounds).toEqual([{ list: 'a', aim: 2, answered: 10, hits: 10 }]);
   });
 
@@ -108,8 +102,15 @@ describe('saysSomething', () => {
     expect(saysSomething({ ...emptyProfile(), level: 0 })).toBe(true);
   });
 
-  it('räknar ett drag som något sagt, men inte ett vet ej', () => {
-    expect(saysSomething({ ...emptyProfile(), traits: { challenge: 1 } })).toBe(true);
-    expect(saysSomething({ ...emptyProfile(), traits: { challenge: 0 } })).toBe(false);
+  // Profiler sparade innan personlighetsfrågorna togs bort.
+  it('läser en gammal profil utan drag och vanor', () => {
+    const profile = readProfile({
+      version: PROFILE_VERSION,
+      level: 3,
+      traits: { challenge: 1 },
+      habits: { finished: 3, left: 1, misses: 7, unsure: 2 },
+    });
+    expect(profile).toEqual({ ...emptyProfile(), level: 3 });
+    expect(saysSomething({ ...emptyProfile(), ...({ traits: { challenge: 1 } } as object) })).toBe(false);
   });
 });

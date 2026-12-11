@@ -26,10 +26,9 @@
  * Båda bär `opens`; på ett personkort står där vad ett ja säger om personen,
  * inte ett ordområde.
  *
- * Personkorten är inte personligheten i `personality.ts`. Dragen där säger
- * *hur* en lista ska byggas — svårighet, udda ord, felsvar. Personkorten säger
- * *vad* exemplen ska handla om. Därför finns inget personkort om ordlek eller
- * humor: det frågar dragen `playful` redan om.
+ * Personkorten säger *vad* exemplen ska handla om, inte *hur* en lista ska
+ * byggas. Startrundan frågade förut om sådant — svårighet, udda ord, om man
+ * chansar — men de frågorna är borttagna; de gav mest brus.
  *
  * **Vilket som kommer härnäst avgörs här, i kod, och inte av Claude.** Varje
  * avbrott hör till ett område i `AREAS`, och nästa avbrott tas ur området som

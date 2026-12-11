@@ -337,7 +337,6 @@ export class SessionViewComponent implements OnInit, OnDestroy {
 
   leave(): void {
     this.tracker.log('leave', { answered: this.session.answered, of: this.session.target });
-    this.profiles.noteLeave(this.session.summary());
     void this.engine.flush();
     // Listan är prövad nu. Fattas det oprövade, börjar nästa skrivas.
     this.refill.topUp();

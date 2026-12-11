@@ -207,16 +207,6 @@ describe('describeLearner', () => {
     expect(text).toContain('högre än provet');
   });
 
-  it('bär de drag som sticker ut, och bara dem', () => {
-    const text = describeLearner({
-      ...emptyProfile(),
-      traits: { challenge: 1, careful: -1, playful: 0 },
-    })!;
-    expect(text).toContain('Vill ha motstånd');
-    expect(text).toContain('Chansar hellre');
-    expect(text).not.toContain('ordlek');
-  });
-
   it('bär svaren på avbrotten, men inte de som var vet ej', () => {
     const text = describeLearner({
       ...emptyProfile(),

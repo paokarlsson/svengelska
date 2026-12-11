@@ -71,13 +71,12 @@ och skriver bara texten.
   åt knasiga saker» blev inte kvar. En jämförelse kräver eftertanke, och ett
   omdöme som låter bra säger nästan alla ja till — då säger svaret ingenting.
   Personkorten är skrivna som vanor: «Jag är oftast ute på helgerna».
-- **Ingen humor bland områdena.** Startrundan frågar redan «Jag gillar
-  ordvitsar och konstiga ord» (draget `playful` i `personality.ts`). Ett
-  personkort om samma sak vore en andra profil bredvid den första.
-- **Personkort och personlighet hålls isär.** Dragen säger *hur* en lista byggs
-  — svårighet, udda ord, felsvar. Personkorten säger *vad* exemplen handlar om.
-  Ett ja på ett personkort blir inget ämnesintresse, och personkorten står för
-  sig när Claude läser profilen.
+- **Ingen humor bland områdena.** Startrundan frågade då redan «Jag gillar
+  ordvitsar och konstiga ord». De frågorna om hur man vill ha det är sedan
+  borttagna (se README), men humor blev inget område för det.
+- **Personkorten säger *vad*, inte *hur*.** De säger vad exemplen handlar om,
+  inte hur svår en lista ska vara. Ett ja på ett personkort blir inget
+  ämnesintresse, och personkorten står för sig när Claude läser profilen.
 - **Ingen sparad slutsats.** Personbilden lagras som svaren, inte som en
   sammanfattning, och beskrivs för Claude vid läsning (`describePerson()`).
   Samma hållning som resten av profilen.

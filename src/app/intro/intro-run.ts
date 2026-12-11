@@ -10,15 +10,19 @@
  * 1. **Vad du gillar.** Påståenden om en själv. Lätta, snabba, och inget av dem
  *    går att svara fel på — rundan börjar med fyra sådana, eftersom det första
  *    en ny användare möter inte ska vara ett prov.
- * 2. **Vem du är.** Ålder och skäl först, eftersom de avgör resten: vilka
- *    intressen som är värda att fråga om, och var provet börjar. Sedan fem
- *    påståenden om hur man vill ha det — se `personality.ts`.
+ * 2. **Vem du är.** Ålder och skäl, eftersom de avgör resten: vilka
+ *    intressen som är värda att fråga om, och var provet börjar.
  * 3. **Vad du kan.** En trappa av riktiga kort, från `cat` till ord en van
  *    läsare får tänka efter på. Den börjar där åldern säger att det är troligt
  *    och går upp eller ner tills den hittat kanten.
  *
  * Efter ålder och skäl varvas trappan med de andra korten: ett trappsteg, ett
- * avbrott om något helt annat (se `breaks.ts`), ett påstående, nästa steg. Så var det inte först — då kom tolv frågor om
+ * avbrott om något helt annat (se `breaks.ts`), ett påstående, nästa steg.
+ *
+ * Här fanns förut också fem påståenden om hur man vill ha det — om det får
+ * vara svårt, om man chansar hellre än säger vet ej. De är borttagna: de gav
+ * mest brus i listorna och var fem kort till innan något hände. Så var det
+ * inte heller först — då kom tolv frågor om
  * intressen, sedan ålder, sedan provet, och en vuxen som läser engelska till
  * vardags fick börja med `cat` efter att ha svarat på om hen gillar djur.
  *
@@ -30,11 +34,10 @@ import { Statement } from '../words/distractors';
 import { WordPair } from '../words/word-catalog';
 import { Random, shuffle } from '../words/shuffle';
 import { AreaId, Break, breakNote, nextBreak } from './breaks';
-import { TRAITS, saidOf } from './personality';
-import { AgeBand, Note, Profile, Said, TraitId } from './profile';
+import { AgeBand, Note, Profile } from './profile';
 
 /** Vilken del av rundan ett kort hör till. Vyn sätter rubrik efter det. */
-export type IntroPhase = 'about' | 'you' | 'how' | 'break' | 'words';
+export type IntroPhase = 'about' | 'you' | 'break' | 'words';
 
 /**
  * Ett kort i startrundan.
@@ -45,7 +48,7 @@ export type IntroPhase = 'about' | 'you' | 'how' | 'break' | 'words';
 export type IntroCard =
   | {
       kind: 'ask';
-      phase: 'about' | 'you' | 'how' | 'break';
+      phase: 'about' | 'you' | 'break';
       id: string;
       text: string;
       /** För ett avbrott: vad ett ja öppnar. Se `breaks.ts`. */
@@ -53,8 +56,6 @@ export type IntroCard =
       /** För ett avbrott: området, och om det är ett personkort. */
       area?: AreaId;
       person?: boolean;
-      /** För ett drag skrivet av Claude: vad «sant» betyder för draget. */
-      keyed?: 1 | -1;
     }
   | { kind: 'probe'; phase: 'words'; level: number; statement: Statement };
 
@@ -223,10 +224,10 @@ export const ASKS_BETWEEN = 2;
 
 /**
  * Ungefär så många kort rundan brukar bli. Mätaren räknar mot det tills åldern
- * är känd och den vet bättre: öppningen, ålder och skäl, dragen, intressena som
- * är kvar, och tre trappsteg med var sitt avbrott.
+ * är känd och den vet bättre: öppningen, ålder och skäl, intressena som är
+ * kvar, och tre trappsteg med var sitt avbrott.
  */
-const EXPECTED = OPENING + 3 + TRAITS.length + (ABOUT.length - OPENING - 2) + 6 + 3;
+const EXPECTED = OPENING + 3 + (ABOUT.length - OPENING - 2) + 6 + 3;
 
 /** Vilken kö ett kort kom ur. */
 type Source = 'front' | 'asks' | 'probes' | 'breakCard';
@@ -237,17 +238,9 @@ export interface WrittenStatement {
   opens: string;
 }
 
-/** Ett påstående om ett drag, skrivet av Claude, och vad «sant» betyder för draget. */
-export interface WrittenTrait {
-  trait: TraitId;
-  text: string;
-  keyed: 1 | -1;
-}
-
 /** Det Claude skrev åt startrundan. */
 export interface IntroBatch {
   statements: WrittenStatement[];
-  traits: WrittenTrait[];
 }
 
 export class IntroRun {
@@ -269,7 +262,6 @@ export class IntroRun {
   private climbing = false;
 
   private readonly interests: string[] = [];
-  private readonly traits: Partial<Record<TraitId, Said>> = {};
   private age: AgeBand | null = null;
   private voluntary: boolean | null = null;
   /** Steg som höll respektive inte höll. */
@@ -319,8 +311,7 @@ export class IntroRun {
   }
 
   /**
-   * Påståendena Claude skrev. Ersätter de fasta intressena, fröna och de drag
-   * det kom ett eget påstående för.
+   * Påståendena Claude skrev. Ersätter de fasta intressena.
    *
    * Kortet som ligger framme byts aldrig ut: svaret ska gälla det som syntes.
    * Kommer det skrivna innan trappan börjat läggs det fram när den gör det.
@@ -336,7 +327,7 @@ export class IntroRun {
     const current = this.pick();
     const head = current?.from === 'asks' ? this.asks.shift() : undefined;
     const keep = this.asks.splice(0);
-    this.asks.push(...this.arrange(keep, head));
+    this.asks.push(...this.arrange(keep));
     if (head !== undefined) {
       this.asks.unshift(head);
     }
@@ -405,8 +396,6 @@ export class IntroRun {
       ) {
         this.interests.push(card.opens);
       }
-    } else if (card.phase === 'how') {
-      this.traits[card.id as TraitId] = saidOf(card.id as TraitId, response, card.keyed);
     } else {
       this.answerYou(card.id, response);
     }
@@ -423,9 +412,6 @@ export class IntroRun {
       voluntary: this.voluntary,
       level: this.level(),
     };
-    if (Object.keys(this.traits).length > 0) {
-      profile.traits = { ...this.traits };
-    }
     if (this.breakNotes.length > 0) {
       profile.breaks = [...this.breakNotes];
     }
@@ -512,17 +498,13 @@ export class IntroRun {
   /**
    * Resten av rundan, nu när åldern är känd: påståendena som passar den, och
    * trappans första steg.
-   *
-   * Dragen och intressena varvas, ett av vardera, så att det inte blir fem
-   * frågor om hur man lär sig i rad.
    */
   private begin(): void {
     const age = this.age;
     const rest = ABOUT.slice(OPENING)
       .filter((about) => age === null || about.ages === undefined || about.ages.includes(age))
       .map((about) => ask('about', about.id, about.text));
-    const traits = TRAITS.map((item) => ask('how', item.id, item.text));
-    this.asks.push(...this.arrange([...traits, ...rest]));
+    this.asks.push(...this.arrange(rest));
     this.start = START[age ?? 'unknown'];
     this.climbing = true;
     this.queueStep(this.start);
@@ -597,44 +579,17 @@ export class IntroRun {
   }
 
   /**
-   * Påståendena i den ordning de visas: ett om ett drag, ett om något annat,
-   * om vartannat — så att det inte blir fem kort om hur man lär sig i rad.
-   *
-   * Finns det skrivna tar det de fasta intressenas plats, och de drag det
-   * skrevs ett eget påstående för. Ett drag som redan besvarats, eller som
-   * ligger framme just nu (`head`), frågas inte en gång till.
+   * Påståendena som ska visas. Finns det skrivna tar det de fasta intressenas
+   * plats.
    */
-  private arrange(cards: readonly IntroCard[], head?: IntroCard): IntroCard[] {
-    const batch = this.batch;
-    const answered = new Set(Object.keys(this.traits));
-    if (head?.kind === 'ask' && head.phase === 'how') {
-      answered.add(head.id);
+  private arrange(cards: readonly IntroCard[]): IntroCard[] {
+    const statements = this.batch?.statements ?? [];
+    if (statements.length === 0) {
+      return [...cards];
     }
-    let traits = cards.filter((card) => card.kind === 'ask' && card.phase === 'how');
-    let others = cards.filter((card) => !(card.kind === 'ask' && card.phase === 'how'));
-    if (batch !== null) {
-      const written = batch.traits
-        .filter((item) => !answered.has(item.trait))
-        .map((item): IntroCard => ({ kind: 'ask', phase: 'how', id: item.trait, text: item.text, keyed: item.keyed }));
-      const covered = new Set(written.map((card) => (card.kind === 'ask' ? card.id : '')));
-      traits = [...written, ...traits.filter((card) => card.kind === 'ask' && !covered.has(card.id))];
-      if (batch.statements.length > 0) {
-        others = batch.statements.map(
-          (item): IntroCard => ({ kind: 'ask', phase: 'break', id: 'written', text: item.text, opens: item.opens }),
-        );
-      }
-    }
-    traits = traits.filter((card) => card.kind === 'ask' && !answered.has(card.id));
-    const arranged: IntroCard[] = [];
-    for (let i = 0; i < Math.max(traits.length, others.length); i++) {
-      if (i < traits.length) {
-        arranged.push(traits[i]);
-      }
-      if (i < others.length) {
-        arranged.push(others[i]);
-      }
-    }
-    return arranged;
+    return statements.map(
+      (item): IntroCard => ({ kind: 'ask', phase: 'break', id: 'written', text: item.text, opens: item.opens }),
+    );
   }
 
   /**
@@ -658,7 +613,7 @@ export class IntroRun {
   }
 }
 
-function ask(phase: 'about' | 'you' | 'how' | 'break', id: string, text: string): IntroCard {
+function ask(phase: 'about' | 'you' | 'break', id: string, text: string): IntroCard {
   return { kind: 'ask', phase, id, text };
 }
 

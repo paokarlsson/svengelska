@@ -22,9 +22,9 @@
  * en modell: det som inte känns igen faller bort.
  */
 import { Break } from '../intro/breaks';
-import { IntroBatch, WrittenStatement, WrittenTrait } from '../intro/intro-run';
+import { IntroBatch, WrittenStatement } from '../intro/intro-run';
 import { STATEMENTS_PER_INTRO } from '../intro/intro-writing';
-import { AgeBand, Profile, TRAIT_IDS, TraitId } from '../intro/profile';
+import { AgeBand, Profile } from '../intro/profile';
 import { skillOf } from '../intro/skill';
 import { Random, shuffle } from '../words/shuffle';
 import { WordPair, normalize, parseBlocks } from '../words/word-catalog';
@@ -42,7 +42,6 @@ export interface BankList {
 export interface Bank {
   lists: BankList[];
   statements: (WrittenStatement & { age: AgeBand | null })[];
-  traits: (WrittenTrait & { age: AgeBand | null })[];
   breaks: (Break & { age: AgeBand | null })[];
 }
 
@@ -51,7 +50,7 @@ export const BANK: Bank = readBank(raw);
 
 /** Banken ur något som kanske är en bank. */
 export function readBank(value: unknown): Bank {
-  const bank: Bank = { lists: [], statements: [], traits: [], breaks: [] };
+  const bank: Bank = { lists: [], statements: [], breaks: [] };
   const record = asRecord(value);
   if (record === null) {
     return bank;
@@ -70,15 +69,6 @@ export function readBank(value: unknown): Bank {
     const opens = text(statement?.['opens']);
     if (say !== null && opens !== null) {
       bank.statements.push({ text: say, opens, age: ageOf(statement?.['age']) });
-    }
-  }
-  for (const item of arrayOf(record['traits'])) {
-    const trait = asRecord(item);
-    const id = trait?.['trait'];
-    const say = text(trait?.['text']);
-    const keyed = trait?.['keyed'];
-    if (typeof id === 'string' && (TRAIT_IDS as readonly string[]).includes(id) && say !== null && (keyed === 1 || keyed === -1)) {
-      bank.traits.push({ trait: id as TraitId, text: say, keyed, age: ageOf(trait?.['age']) });
     }
   }
   for (const item of arrayOf(record['breaks'])) {
@@ -173,8 +163,7 @@ function alike(a: string, b: string): boolean {
 
 /**
  * Startrundans påståenden ur banken, för åldern: lika många som Claude hade
- * skrivit, och ett påstående per drag där banken har ett. `null` när banken
- * inte har något att ge.
+ * skrivit. `null` när banken inte har något att ge.
  */
 export function introFromBank(
   bank: Bank,
@@ -189,17 +178,7 @@ export function introFromBank(
   )
     .slice(0, STATEMENTS_PER_INTRO)
     .map(({ text: say, opens }) => ({ text: say, opens }));
-  const traits: WrittenTrait[] = [];
-  for (const id of TRAIT_IDS) {
-    const [chosen] = shuffle(
-      bank.traits.filter((item) => item.trait === id && fits(item.age, age)),
-      random,
-    );
-    if (chosen !== undefined) {
-      traits.push({ trait: chosen.trait, text: chosen.text, keyed: chosen.keyed });
-    }
-  }
-  return statements.length === 0 && traits.length === 0 ? null : { statements, traits };
+  return statements.length === 0 ? null : { statements };
 }
 
 /** Avbrotten ur banken som passar åldern. */

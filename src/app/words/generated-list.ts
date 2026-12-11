@@ -10,7 +10,6 @@
  * igen behålls och resten faller bort. Ovanpå det ligger en regel som inte får
  * hänga på att modellen lydde — se `withoutLeaks()`.
  */
-import { describePersonality } from '../intro/personality';
 import { AgeBand, Note, Profile, saysSomething } from '../intro/profile';
 import { describeSkill } from '../intro/skill';
 import { WordBlock, WordPair, normalize, parseBlocks } from './word-catalog';
@@ -189,11 +188,6 @@ export function describeLearner(profile: Profile): string | null {
   const skill = describeSkill(profile);
   if (skill !== null) {
     lines.push(skill);
-  }
-  const personality = describePersonality(profile);
-  if (personality.length > 0) {
-    lines.push('Hur eleven vill ha det:');
-    lines.push(...personality.map((line) => `- ${line}`));
   }
   const notes = profile.notes ?? [];
   if (notes.length > 0) {

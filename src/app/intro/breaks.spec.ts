@@ -12,7 +12,6 @@ import {
   nextBreak,
   pick,
 } from './breaks';
-import { TRAITS } from './personality';
 import { Note } from './profile';
 
 const yes = (text: string): Note => ({ text, answer: 'yes' });
@@ -56,15 +55,6 @@ describe('fröna', () => {
     for (const area of AREAS) {
       const person = SEEDS.filter((seed) => seed.area === area.id && seed.kind === 'person');
       expect(person, area.id).toHaveLength(1);
-    }
-  });
-
-  // Personkorten är inte personligheten. Dragen frågas redan i startrundan.
-  it('frågar inte om det personligheten redan frågar om', () => {
-    const traits = TRAITS.map((trait) => trait.text.toLowerCase());
-    for (const seed of SEEDS.filter((item) => item.kind === 'person')) {
-      expect(traits).not.toContain(seed.text.toLowerCase());
-      expect(seed.text).not.toMatch(/humor|skratta|ordvits/i);
     }
   });
 
