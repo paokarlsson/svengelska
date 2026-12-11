@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { Profile, emptyProfile } from '../intro/profile';
-import { TRAIT_IDS } from '../intro/profile';
 import { Bank, breaksFromBank, introFromBank, pickList, readBank } from './offline-bank';
 
 const pair = (en: string, sv: string) => ({ en, sv, distractorsEn: ['x'], distractorsSv: ['y'] });
@@ -23,12 +22,11 @@ describe('readBank', () => {
     });
     expect(bank.lists).toEqual([{ name: 'Deckare', level: 4, age: 'adult', words: [{ en: 'clue', sv: 'ledtråd' }] }]);
     expect(bank.statements).toEqual([{ text: 'Jag har grillat i regnet', opens: 'grillning', age: null }]);
-    expect(bank.traits.map((item) => item.trait)).toEqual(['challenge']);
     expect(bank.breaks).toEqual([{ text: 'Jag har sett en val', opens: 'havet', age: null }]);
   });
 
   it('ger en tom bank för skräp', () => {
-    expect(readBank(null)).toEqual({ lists: [], statements: [], traits: [], breaks: [] });
+    expect(readBank(null)).toEqual({ lists: [], statements: [], breaks: [] });
   });
 });
 
@@ -36,7 +34,6 @@ describe('pickList', () => {
   const bank: Bank = {
     lists: [list('Hus och hem', 1), list('Deckare och brott', 4), list('Juridik', 7), list('Okänd nivå', null)],
     statements: [],
-    traits: [],
     breaks: [],
   };
 
@@ -76,20 +73,11 @@ describe('introFromBank', () => {
       { text: 'Jag har byggt en snögubbe', opens: 'snö', age: 'child' },
       { text: 'Jag har sett en älg', opens: 'skogen' },
     ],
-    traits: TRAIT_IDS.flatMap((trait) => [
-      { trait, text: `${trait} ett`, keyed: 1 },
-      { trait, text: `${trait} två`, keyed: -1 },
-    ]),
   });
 
   it('tar påståenden för åldern, och inget som redan visats', () => {
     const batch = introFromBank(bank, 'adult', ['Jag har sett en älg'])!;
     expect(batch.statements.map((item) => item.text)).toEqual(['Jag har bytt däck']);
-  });
-
-  it('tar ett påstående per drag', () => {
-    const batch = introFromBank(bank, 'adult', [])!;
-    expect(batch.traits.map((item) => item.trait)).toEqual([...TRAIT_IDS]);
   });
 
   it('ger inget ur en tom bank', () => {

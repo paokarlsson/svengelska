@@ -1,19 +1,14 @@
 /**
  * Startrundans påståenden, skrivna av Claude.
  *
- * Utan nyckel är startrundan fast: samma intressen, samma fem påståenden om
- * hur man vill ha det, samma frön. Med en nyckel skrivs de i stället för den
+ * Utan nyckel är startrundan fast: samma intressen, samma frön. Med en nyckel skrivs de i stället för den
  * som svarar, i samma stund — när åldern och de fyra första svaren är kända —
  * så att en fyrtiofemåring som lagar mat inte får «Jag skulle vilja åka till
  * rymden» och en tioåring inte får «Jag använder engelska i jobbet».
  *
- * Två sorters påståenden kommer tillbaka, och båda har en mening:
- *
- * - **Påståenden som öppnar något.** Vardagliga och knasiga om vartannat, men
- *   vart och ett med det ordområde «sant» öppnar. De ersätter de fasta
- *   intressena och fröna.
- * - **Påståenden om ett drag.** Ett per drag i `personality.ts`, formulerat för
- *   just den här eleven, med vilket håll «sant» pekar. De ersätter de fasta.
+ * Det som kommer tillbaka är påståenden som öppnar något: vardagliga och
+ * knasiga om vartannat, men vart och ett med det ordområde «sant» öppnar. De
+ * ersätter de fasta intressena och fröna.
  *
  * Det som inte ersätts är trappan. Den är ett instrument, och ett instrument
  * som skrivs om för varje mätning mäter inte samma sak två gånger.
@@ -22,9 +17,8 @@
  * `services/intro-writer.ts`.
  */
 import { describeLearner } from '../words/generated-list';
-import { IntroBatch, WrittenStatement, WrittenTrait } from './intro-run';
-import { TRAITS } from './personality';
-import { Profile, TRAIT_IDS, TraitId } from './profile';
+import { IntroBatch, WrittenStatement } from './intro-run';
+import { Profile } from './profile';
 
 /** Så många påståenden som öppnar något. Ungefär lika många som de fasta intressena. */
 export const STATEMENTS_PER_INTRO = 8;
@@ -53,40 +47,16 @@ export const INTRO_SCHEMA = {
         additionalProperties: false,
       },
     },
-    traits: {
-      type: 'array',
-      description: 'Ett påstående per drag.',
-      items: {
-        type: 'object',
-        properties: {
-          trait: { type: 'string', enum: [...TRAIT_IDS] },
-          text: TEXT,
-          high: {
-            type: 'boolean',
-            description: 'Sant om «sant» på påståendet betyder att draget är starkt hos eleven.',
-          },
-        },
-        required: ['trait', 'text', 'high'],
-        additionalProperties: false,
-      },
-    },
   },
-  required: ['statements', 'traits'],
+  required: ['statements'],
   additionalProperties: false,
 } as const;
-
-const TRAIT_LIST = TRAITS.map((item) => `- ${item.id}: ${item.means}`).join('\n');
 
 export const INTRO_INSTRUCTIONS = `Du lär känna en svensk elev som ska öva engelska glosor i en app. Svaren används till en enda sak: att välja vilka glosor eleven ska öva, och hur. Ord ur elevens egen vardag och egna intressen är ord eleven vill kunna och kommer ihåg.
 
 Appen visar ett kort i taget med ett påstående om eleven, i jagform, och eleven sveper höger för sant, vänster för falskt och nedåt för att hoppa över. Alla kort i appen är påståenden som är sanna eller falska — aldrig frågor. Mellan dina kort lägger appen riktiga glosor som prov. Du får veta det appen vet hittills: oftast åldern, om eleven övar frivilligt och svaren på de första korten.
 
-Skriv två sorters påståenden.
-
-${STATEMENTS_PER_INTRO} påståenden som var och ett öppnar ett ordområde. Varva det vardagliga med det knasiga: «Jag lagar mat flera gånger i veckan» och «Jag har klappat en ko» hör hemma i samma runda. Knasigt är bra, men varje påstående måste ha en mening: «sant» ska öppna en värld av ord som eleven har nytta av, och det området skriver du i opens. «Jag kan vissla med fingrarna» öppnar ingenting och ska inte skrivas. Sprid ut dem över många olika områden, och gå inte djupare i ett område eleven sagt falskt om. Anpassa dem till åldern: en vuxen ska inte få påståenden om skolan och rasterna, ett barn inte om jobbet.
-
-Ett påstående per drag nedan, som säger något om hur eleven vill öva. Formulera det för just den här eleven, så att det är lätt att veta om det är sant. Säg i high om «sant» betyder att draget är starkt; vänd gärna ett eller två av dem, så att det inte lönar sig att svara sant på allt.
-${TRAIT_LIST}
+Skriv ${STATEMENTS_PER_INTRO} påståenden som var och ett öppnar ett ordområde. Varva det vardagliga med det knasiga: «Jag lagar mat flera gånger i veckan» och «Jag har klappat en ko» hör hemma i samma runda. Knasigt är bra, men varje påstående måste ha en mening: «sant» ska öppna en värld av ord som eleven har nytta av, och det området skriver du i opens. «Jag kan vissla med fingrarna» öppnar ingenting och ska inte skrivas. Sprid ut dem över många olika områden, och gå inte djupare i ett område eleven sagt falskt om. Anpassa dem till åldern: en vuxen ska inte få påståenden om skolan och rasterna, ett barn inte om jobbet.
 
 Varje påstående visas ensamt och måste gå att förstå utan de andra. Skriv som en människa pratar: korta påståenden på svenska, högst tolv ord, utan frågetecken. Upprepa inget som redan visats. Fråga aldrig efter namn, var eleven bor eller går i skolan, eller något annat som pekar ut en person, och inte om hälsa, kropp, tro, politik, pengar eller hur familjen har det.`;
 
@@ -103,8 +73,8 @@ export function introRequestText(profile: Profile, shown: readonly string[]): st
  * Det som går att använda ur ett svar, eller `null` om ingenting gick.
  *
  * Mötts som all annan text från en modell. Ett påstående utan område faller
- * bort, liksom ett drag som inte finns eller kommer två gånger. Det som saknas
- * fylls av de fasta påståendena — en halv omgång är bättre än ingen.
+ * bort, liksom ett som redan visats. Det som saknas fylls av de fasta
+ * påståendena — en halv omgång är bättre än ingen.
  */
 export function batchFromReply(reply: unknown, shown: readonly string[]): IntroBatch | null {
   if (typeof reply !== 'object' || reply === null || Array.isArray(reply)) {
@@ -124,27 +94,7 @@ export function batchFromReply(reply: unknown, shown: readonly string[]): IntroB
     }
   }
 
-  const traits: WrittenTrait[] = [];
-  const covered = new Set<TraitId>();
-  for (const item of Array.isArray(raw['traits']) ? raw['traits'] : []) {
-    const record = asRecord(item);
-    const trait = record?.['trait'];
-    const text = cleanText(record?.['text']);
-    if (
-      typeof trait === 'string' &&
-      (TRAIT_IDS as readonly string[]).includes(trait) &&
-      !covered.has(trait as TraitId) &&
-      text !== null &&
-      typeof record?.['high'] === 'boolean' &&
-      !seen.has(text.toLowerCase())
-    ) {
-      covered.add(trait as TraitId);
-      seen.add(text.toLowerCase());
-      traits.push({ trait: trait as TraitId, text, keyed: record['high'] ? 1 : -1 });
-    }
-  }
-
-  return statements.length === 0 && traits.length === 0 ? null : { statements, traits };
+  return statements.length === 0 ? null : { statements };
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {

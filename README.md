@@ -53,7 +53,7 @@ varvet är slut.
 | `src/app/services/backend.ts` | Adressen till appens server, som håller nycklarna till Claude och ElevenLabs |
 | `src/app/services/api-key-store.ts`, `list-store.ts`, `profile-store.ts` | Vägen till Claude via servern (och bortstädningen av en gammal egen nyckel), de egna listorna och profilen |
 | `src/app/intro/` | Startrundan: korten som lär känna den som övar, och profilen de blir |
-| `src/app/intro/skill.ts`, `personality.ts` | Nivån och personligheten som de spåras: startrundan först, varven sedan |
+| `src/app/intro/skill.ts` | Nivån som den spåras: startrundan först, varven sedan |
 | `src/app/intro/breaks.ts`, `intro/areas.ts`, `services/break-deck.ts` | Avbrotten: något helt annat mitt bland orden, områdena de sprids över, och vad som byggs vidare på dem |
 | `src/app/words/memory-hook.ts`, `services/hook-store.ts` | Minnesknepen: när ett ord är envist, och meningen som ska få det att fastna |
 | `src/app/intro/intro-writing.ts`, `services/intro-writer.ts` | Startrundans påståenden skrivna av Claude, när det finns en nyckel |
@@ -89,7 +89,7 @@ varvet är slut.
 | `src/manifest.webmanifest`, `src/sw.js` | Det som gör appen installerbar, och service workern som låter den starta utan nät |
 | `docs/nerskalad.md` | Den nerskalade versionen: vad som göms, vad som tillkommer, var planen fick ge sig |
 | `docs/plan.md` | Appen som helhet: vad som är avgjort, vad som är öppet, vilka konstanter som är gissningar |
-| `docs/ai.md` | Var Claude används, vilken modell som gör vad, och vad som blev av förslaget om personkort och minnesknep |
+| `docs/ai.md` | Var Claude används, vilken modell som gör vad, och vad som blev av förslagen om avbrott och minnesknep |
 
 ## Orden
 
@@ -274,22 +274,23 @@ nyckel, `svengelska-ai-cost`; «Börja om» rör den inte. Varje `ai.got` i logg
 Den som öppnar appen första gången möts inte av en lista utan av några kort om
 sig själv, svepta med samma tre gester som resten: `Jag lyssnar på musik varje
 dag`, `Jag har sett samma film fler än tre gånger`. Efter fyra sådana kommer
-ålder och skäl, och sedan blandas tre sorters kort:
+ålder och skäl, och sedan blandas två sorters kort:
 
 - **En trappa av riktiga ord**, nio steg från `cat` till `obsequious`, med en
   fälla på varje steg (`eventually = eventuellt`, `sensible = sensibel`). Den
   börjar där åldern säger att det är troligt — en vuxen vid `reluctant`, ett
   barn vid `cat` — och går upp eller ner tills ett klarat steg ligger under ett
   som inte höll.
-- **Fem påståenden om hur man vill ha det**: om det får vara svårt, om udda ord
-  är roliga, om orden ska gå att använda direkt, om man tröttnar fort, och om
-  man chansar hellre än säger vet ej. Varje drag är med för att det ändrar
-  något i en lista. Se `intro/personality.ts`.
 - **Resten av intressena**, valda efter åldern: en vuxen tillfrågas om engelska
   i jobbet, en tioåring om rymden.
 
 Efter varje trappsteg kommer ett avbrott (se nedan) och ett påstående, så att
-det inte blir ett prov i slutet. Så
+det inte blir ett prov i slutet.
+
+Här fanns också fem påståenden om hur man vill ha det — om det får vara svårt,
+om udda ord är roliga, om man tröttnar fort, om man chansar hellre än säger vet
+ej. De är borttagna: de gav mest brus i listorna, och var fem kort till innan
+något hände. Listorna skrivs efter nivån, åldern och intressena. Så
 var det inte först: tolv intressen, sedan ålder, sedan trappan från `cat` med
 fem steg. Loggen från en vuxen som läser engelska till vardags visade vad det
 gav — taket nått på åtta kort, en första lista om mjöl och deg, och sedan
@@ -297,16 +298,14 @@ Skolan med nitton rätt av tjugo. «Lite fånigt enkelt.»
 
 **Med en nyckel skrivs påståendena av Claude** (`intro/intro-writing.ts`). Så
 fort åldern är avgjord beställs resten av rundan: åtta påståenden som vart och
-ett öppnar ett ordområde, vardagliga och knasiga om vartannat, och ett eget
-påstående per personlighetsdrag, formulerat för just den eleven och ibland vänt
-så att det inte lönar sig att svara sant på allt. Under tiden — skälet och
+ett öppnar ett ordområde, vardagliga och knasiga om vartannat. Under tiden — skälet och
 trappans första steg, ungefär vad det tar att skriva dem — ligger de fasta
 påståendena kvar, och de tar över helt om det inte går. Ingen väntar. Kortet som
 ligger framme byts aldrig ut. Trappan skrivs inte om: den är ett instrument, och
 ett instrument som skrivs om för varje mätning mäter inte samma sak två gånger.
 
-Svaren blir en profil: intressen, ett åldersspann, om man övar frivilligt, hur
-man vill ha det, och var det är lagom att börja. Med den kan appen välja tema
+Svaren blir en profil: intressen, ett åldersspann, om man övar frivilligt, och
+var det är lagom att börja. Med den kan appen välja tema
 själv («Välj åt mig» under «Ny lista»), och det är så samma app kan skriva om
 stallet åt en tioåring och om jobbresor åt en fyrtiofemåring utan att någon
 ställer in en nivå.
@@ -327,26 +326,21 @@ medan en lista skrivs — väntan är femton, tjugo sekunder, och loggen visade 
 gå åt till att trycka på en avstängd knapp. Det räknas inte i
 varvet, rör inte sviten och mäts inte.
 
-Det finns två sorter. Ett **personkort** — `Jag gör gärna saker med händerna`,
-`Jag är oftast ute på helgerna` — säger något om personen: vilken värld exempel
-och minnesknep ska komma ur. De är skrivna som vanor och inte som omdömen om
-sig själv, för `Jag älskar naturen` säger nästan alla ja till. Personkorten är
-inte personligheten nedan: dragen säger *hur* en lista byggs, personkorten
-*vad* exemplen handlar om. Under varje avbrott står en tyst knapp, «Varför
-frågar appen?», som fäller upp en mening om vad svaret används till — ett kort
-om en själv mitt bland glosorna kan annars kännas som en konstig fråga. Ett
-**upplevelsekort** — resten av det här avsnittet —
-öppnar ett ämne.
+Varje avbrott är ett upplevelsekort: något man gjort, kan eller råkat ut för,
+och det öppnar ett ämne. Här fanns också **personkort** om vem man är — `Jag gör
+gärna saker med händerna`, `Jag är oftast ute på helgerna` — men de är
+borttagna, liksom startrundans frågor om hur man vill ha det: de gav mest brus.
+Under varje avbrott står en tyst knapp, «Varför frågar appen?», som fäller upp
+en mening om vad svaret används till — ett kort om en själv mitt bland glosorna
+kan annars kännas som en konstig fråga.
 
 Varje avbrott hör till ett av tolv områden — ute, sport, musik, skapa, djur,
 mat, spel, vänner, drömmar, resor, teknik, hemma (`intro/areas.ts`) — och
 vilket som kommer härnäst avgörs i kod, inte av Claude: området som frågats
-minst, personkortet först (brett) och upplevelsekorten efter (djupare). Ett ja
-på ett personkort grävs i direkt; ett nej skjuter området bakåt. Skriver Claude
-avbrotten får den en plan — område och sort för varje kort — och skriver bara
-texten.
+minst. Skriver Claude avbrotten får den en plan — ett område för varje kort,
+och det första i området eleven senast sa ja till — och skriver bara texten.
 
-Knasigt får det vara, men aldrig meningslöst. Varje upplevelsekort finns för att ett ja
+Knasigt får det vara, men aldrig meningslöst. Varje avbrott finns för att ett ja
 *öppnar* ett ordområde: `Jag har klappat en ko` öppnar bondgården, `Jag har lagat
 något trasigt med tejp` verktygslådan. Området står på varje frö, följer med
 svaret in i profilen och står bredvid svaret när en lista skrivs. Ett avbrott
@@ -372,7 +366,7 @@ Utan profil visas inga avbrott: det finns då inget att bygga vidare på dem i.
 Ett ord som gått fel eller fått «vet ej» två gånger bland de senaste fem är
 envist. Då skriver Claude, i bakgrunden, en kort och lite knasig mening där
 ordet används — `The cow, although tired, kept walking.` — med svenskan under.
-Meningen tar sin värld ur personkorten och sin ton ur åldern, och har eleven
+Meningen tar sin värld ur det eleven svarat sant på och sin ton ur åldern, och har eleven
 förväxlat ordet med ett annat ska meningen göra skillnaden tydlig. Missar
 ordet igen visas kroken på ett eget kort direkt efter missen, en gång per varv
 och bara så länge ordet är envist.
@@ -383,11 +377,11 @@ nyckel, `svengelska-hooks`, och «Börja om» tar dem. Utan nyckel skrivs inga.
 Varje visad krok loggas (`hook.shown`) med hur många gånger den visats, så att
 det går att se om ordet sitter bättre efteråt.
 
-### Nivån och personligheten spåras
+### Nivån spåras
 
-Startrundan är en första gissning. Efter den växer profilen av sig själv, och i
-båda fallen lagras det som hänt och inte slutsatsen — vad appen tror räknas fram
-vid läsning:
+Startrundan är en första gissning. Efter den växer profilen av sig själv, och
+det som lagras är det som hänt och inte slutsatsen — vad appen tror räknas fram
+vid läsning.
 
 **Nivån** flyttas av ord som aldrig setts förut. Första försöket på ett nytt ord
 är det enda kort där «rätt i tempo» betyder *kunde redan*, så varje varv
@@ -398,13 +392,7 @@ aldrig längre än listan bär: Skolan (räknad som steg 1) med nitton rätt sä
 inget om den som redan står på steg 4. Varje skriven lista bär nivån den skrevs
 för, och det är den nivån — inte provets — som nästa lista skrivs mot.
 
-**Personligheten** vägs ihop av vad någon sa och vad hen gör. Två av dragen syns
-i övningen: den som lämnar varv efter några kort, och den som har många fel men
-få «vet ej». Där tar beteendet över i takt med att det blir mer av det. Ett varv
-som lämnas på första kortet räknas inte — den som gör det har valt fel lista,
-inte gett upp.
-
-Görs startrundan om behålls vanorna, men inte varvens anteckningar om nivån: ett
+Görs startrundan om behålls inte varvens anteckningar om nivån: ett
 nytt prov är en ny utgångspunkt. En profil från före trappans nio steg flyttas
 till den nya skalan när den läses.
 

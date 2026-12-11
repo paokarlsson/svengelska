@@ -10,7 +10,6 @@
  * igen behålls och resten faller bort. Ovanpå det ligger en regel som inte får
  * hänga på att modellen lydde — se `withoutLeaks()`.
  */
-import { describePersonality } from '../intro/personality';
 import { AgeBand, Note, Profile, saysSomething } from '../intro/profile';
 import { describeSkill } from '../intro/skill';
 import { WordBlock, WordPair, normalize, parseBlocks } from './word-catalog';
@@ -72,7 +71,7 @@ Du får ett önskemål. Det är antingen ett tema eller en lista eleven redan ha
 
 Saknas önskemål väljer du temat själv, ur det eleven tycker om. Välj ett smalt och konkret tema hellre än ett brett: «på stallet» säger mer än «djur», och en lista man känner igen sig i är en lista man övar på. Ta inte ett tema eleven redan har en lista om.
 
-Avbrotten är lösa påståenden appen lagt mellan glosorna, om sådant som inte har med engelska att göra. Det finns två sorter. Svaren om personen — «Jag är oftast ute på helgerna» — säger vilken värld orden gärna får komma ur, men är inga teman i sig. De övriga frågades för att «sant» öppnar ett ordområde, och området står bredvid svaret. «Jag har sett ett norrsken» öppnar vinter och natthimmel, «Jag har lagat något med tejp» verktyg. Ta gärna temat ur ett sådant «sant» när du väljer själv, särskilt om det är oväntat — en lista eleven inte väntat sig är en lista som minns.
+Avbrotten är lösa påståenden appen lagt mellan glosorna, om sådant som inte har med engelska att göra. Varje avbrott frågades för att «sant» öppnar ett ordområde, och området står bredvid svaret. «Jag har sett ett norrsken» öppnar vinter och natthimmel, «Jag har lagat något med tejp» verktyg. Ta gärna temat ur ett sådant «sant» när du väljer själv, särskilt om det är oväntat — en lista eleven inte väntat sig är en lista som minns.
 
 Har eleven svarat på följdfrågor väger de tyngst. De är det mest precisa du vet: «sant» på «Jag har tältat på fjället» säger mer om vilka ord eleven har nytta av än «sant» på «Jag gillar natur». Ta temat ur dem när du väljer själv.
 
@@ -190,11 +189,6 @@ export function describeLearner(profile: Profile): string | null {
   if (skill !== null) {
     lines.push(skill);
   }
-  const personality = describePersonality(profile);
-  if (personality.length > 0) {
-    lines.push('Hur eleven vill ha det:');
-    lines.push(...personality.map((line) => `- ${line}`));
-  }
   const notes = profile.notes ?? [];
   if (notes.length > 0) {
     lines.push('Svar på följdfrågor:');
@@ -202,40 +196,15 @@ export function describeLearner(profile: Profile): string | null {
       lines.push(`- «${note.text}»: ${NOTE_ANSWER[note.answer]}`);
     }
   }
-  const person = describePerson(profile);
-  if (person !== null) {
-    lines.push(person);
-  }
   // Ett «vet ej» på ett avbrott säger ingenting. På en följdfråga säger det
   // att frågan inte träffade, och det står kvar där.
-  const breaks = (profile.breaks ?? []).filter((note) => note.answer !== 'unsure' && note.kind !== 'person');
+  const breaks = (profile.breaks ?? []).filter((note) => note.answer !== 'unsure');
   if (breaks.length > 0) {
     lines.push('Svar på avbrott — lösa frågor mellan glosorna, och vilket ordområde «sant» öppnar:');
     for (const note of breaks) {
       const opens = note.opens === undefined ? '' : ` (öppnar: ${note.opens})`;
       lines.push(`- «${note.text}»: ${NOTE_ANSWER[note.answer]}${opens}`);
     }
-  }
-  return lines.join('\n');
-}
-
-/**
- * Personbilden: svaren på personkorten, eller `null` om det inte finns några.
- *
- * Inte en slutsats om vem eleven är, utan svaren och vad ett ja säger — samma
- * hållning som resten av profilen, där underlaget lagras och slutsatsen dras
- * vid läsning. Den som läser är modellen, och den drar slutsatsen bättre än en
- * tabell här skulle.
- */
-export function describePerson(profile: Profile): string | null {
-  const notes = (profile.breaks ?? []).filter((note) => note.kind === 'person' && note.answer !== 'unsure');
-  if (notes.length === 0) {
-    return null;
-  }
-  const lines = ['Om personen — vilken värld exempel och minnesknep kan komma ur:'];
-  for (const note of notes) {
-    const says = note.answer === 'yes' && note.opens !== undefined ? ` (säger: ${note.opens})` : '';
-    lines.push(`- «${note.text}»: ${NOTE_ANSWER[note.answer]}${says}`);
   }
   return lines.join('\n');
 }

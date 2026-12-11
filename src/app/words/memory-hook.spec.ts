@@ -37,24 +37,16 @@ describe('describeMistake', () => {
 });
 
 describe('hookRequestText', () => {
-  it('skickar glosan, felet och personbilden', () => {
+  it('skickar glosan, felet och det appen vet om eleven', () => {
     const profile = {
       ...emptyProfile(),
-      breaks: [
-        {
-          text: 'Jag pratar med djur jag möter',
-          answer: 'yes' as const,
-          opens: 'tycker om djur',
-          area: 'animals' as const,
-          kind: 'person' as const,
-        },
-      ],
+      breaks: [{ text: 'Jag har klappat en ko', answer: 'yes' as const, opens: 'bondgården', area: 'animals' as const }],
     };
     const text = hookRequestText(pair, 'Eleven trodde fel.', profile);
     expect(text).toContain('although = fast');
     expect(text).toContain('Eleven trodde fel.');
-    expect(text).toContain('Om personen');
-    expect(text).toContain('tycker om djur');
+    expect(text).toContain('Om eleven');
+    expect(text).toContain('bondgården');
   });
 
   it('säger det rakt ut när appen inte vet något', () => {

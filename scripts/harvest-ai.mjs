@@ -11,8 +11,8 @@
  * - **Listor**, med felsvar och den nivå de skrevs för. Ur dataexporten (de
  *   egna listorna) och ur loggens `ai.got` för listor. Nivån läses ur listan,
  *   ur profilens anteckningar om varven, eller ur frågan till Claude.
- * - **Startrundans påståenden** och **dragens påståenden**, ur `ai.got` för
- *   startrundan, med åldern frågan gällde.
+ * - **Startrundans påståenden**, ur `ai.got` för startrundan, med åldern
+ *   frågan gällde.
  * - **Avbrott**, ur `ai.got` och `break.got`, och ur profilens svar — men inte
  *   fröna i `breaks.ts`, som redan följer med.
  *
@@ -29,7 +29,6 @@ import { dirname, resolve } from 'node:path';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
 const bankPath = resolve(root, 'src', 'app', 'offline', 'ai-bank.json');
-const TRAITS = ['challenge', 'playful', 'practical', 'persistent', 'careful'];
 
 const args = process.argv.slice(2);
 const dry = args.includes('--dry');
@@ -53,7 +52,7 @@ const seeds = new Set(
 );
 
 const bank = JSON.parse(readFileSync(bankPath, 'utf8'));
-const added = { lists: [], statements: [], traits: [], breaks: [] };
+const added = { lists: [], statements: [], breaks: [] };
 
 const norm = (text) => String(text).trim().toLowerCase().replace(/\s+/g, ' ');
 const isStatement = (text) => typeof text === 'string' && text.trim().length > 0 && text.length <= 120 && !text.includes('?');
@@ -104,13 +103,6 @@ function addStatement(text, opens, age) {
   added.statements.push(`${text} → ${opens}`);
 }
 
-function addTrait(trait, text, keyed, age) {
-  if (!TRAITS.includes(trait) || !isStatement(text) || (keyed !== 1 && keyed !== -1)) return;
-  if (bank.traits.some((item) => norm(item.text) === norm(text))) return;
-  bank.traits.push({ trait, text: text.trim(), keyed, age });
-  added.traits.push(`${trait}: ${text}`);
-}
-
 function addBreak(text, opens, age) {
   if (!isStatement(text) || typeof opens !== 'string' || !opens.trim() || seeds.has(norm(text))) return;
   if (bank.breaks.some((item) => norm(item.text) === norm(text))) return;
@@ -133,8 +125,9 @@ function harvestData(data) {
   for (const list of data.lists ?? []) {
     if (list.own) addList(list.name, list.words, list.level ?? aims.get(list.id) ?? null, age, 'dataexport');
   }
+  // Personkorten är borttagna och skördas inte.
   for (const note of profile?.breaks ?? []) {
-    addBreak(note.text, note.opens, age);
+    if (note.kind !== 'person') addBreak(note.text, note.opens, age);
   }
 }
 
@@ -150,11 +143,8 @@ function harvestLog(log) {
         const reply = parseJson(event.reply.text);
         if (!reply) continue;
         if (event.task === 'list') addList(reply.name, reply.words, levelFromRequest(request), age, 'logg');
-        if (event.task === 'intro') {
-          for (const item of reply.statements ?? []) addStatement(item.text, item.opens, age);
-          for (const item of reply.traits ?? []) addTrait(item.trait, item.text, item.high ? 1 : -1, age);
-        }
-        if (event.task === 'break') for (const item of reply.breaks ?? []) addBreak(item.text, item.opens, age);
+        if (event.task === 'intro') for (const item of reply.statements ?? []) addStatement(item.text, item.opens, age);
+        if (event.task === 'break') for (const item of reply.breaks ?? []) if (item.kind !== 'person') addBreak(item.text, item.opens, age);
       }
       // Loggar från innan varje anrop loggades i sin helhet.
       if (event.k === 'list.got') {

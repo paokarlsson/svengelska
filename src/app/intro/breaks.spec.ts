@@ -12,20 +12,13 @@ import {
   nextBreak,
   pick,
 } from './breaks';
-import { TRAITS } from './personality';
 import { Note } from './profile';
 
 const yes = (text: string): Note => ({ text, answer: 'yes' });
 const no = (text: string): Note => ({ text, answer: 'no' });
 const withThen = SEEDS.find((seed) => seed.then !== undefined)!;
 /** Fröet som avbrott, som `nextBreak` ger det. */
-const asItem = (seed: (typeof SEEDS)[number]): Break => {
-  const item: Break = { text: seed.text, opens: seed.opens, area: seed.area };
-  if (seed.kind === 'person') {
-    item.kind = 'person';
-  }
-  return item;
-};
+const asItem = (seed: (typeof SEEDS)[number]): Break => ({ text: seed.text, opens: seed.opens, area: seed.area });
 
 describe('fröna', () => {
   // Knasigt får det vara, men ett ja ska öppna något.
@@ -51,20 +44,11 @@ describe('fröna', () => {
     }
   });
 
-  // Brett först: varje område har ett kort om personen innan något grävs i.
-  it('har ett personkort i varje område, och bara ett', () => {
-    for (const area of AREAS) {
-      const person = SEEDS.filter((seed) => seed.area === area.id && seed.kind === 'person');
-      expect(person, area.id).toHaveLength(1);
-    }
-  });
-
-  // Personkorten är inte personligheten. Dragen frågas redan i startrundan.
-  it('frågar inte om det personligheten redan frågar om', () => {
-    const traits = TRAITS.map((trait) => trait.text.toLowerCase());
-    for (const seed of SEEDS.filter((item) => item.kind === 'person')) {
-      expect(traits).not.toContain(seed.text.toLowerCase());
-      expect(seed.text).not.toMatch(/humor|skratta|ordvits/i);
+  // Personkorten är borttagna. Inget frö ska säga vem någon är.
+  it('har inga personkort kvar', () => {
+    for (const seed of SEEDS) {
+      expect(seed.opens, seed.text).not.toMatch(/exempel kan/);
+      expect('kind' in seed, seed.text).toBe(false);
     }
   });
 
@@ -110,33 +94,13 @@ describe('nextBreak', () => {
 
 
 describe('pick', () => {
-  const person = (area: Break['area'], text = `person ${area}`): Break => ({ text, opens: 'x', area, kind: 'person' });
   const lived = (area: Break['area'], text = `upplevt ${area}`): Break => ({ text, opens: 'x', area });
   const note = (item: Break, answer: Note['answer']): Note => breakNote(item, answer === 'yes' ? 'affirm' : answer === 'no' ? 'deny' : 'unsure');
 
-  it('tar personkortet före upplevelsekorten i ett område', () => {
-    expect(pick([lived('sport'), person('sport')], [], () => 0)).toEqual(person('sport'));
-  });
-
   it('tar området som frågats minst', () => {
-    const asked = [note(person('sport'), 'no'), note(lived('music'), 'no')];
+    const asked = [note(lived('sport'), 'no'), note(lived('music'), 'no')];
     const open = [lived('sport', 'a'), lived('music', 'b'), lived('food', 'c')];
     expect(pick(open, asked, () => 0)?.area).toBe('food');
-  });
-
-  // Ett ja på ett personkort är ett intresse som syns. Det grävs i direkt.
-  it('gräver i området direkt efter ett ja på personkortet', () => {
-    const asked = [note(person('animals'), 'yes')];
-    const open = [person('food'), lived('animals'), lived('music')];
-    expect(pick(open, asked, () => 0)).toEqual(lived('animals'));
-  });
-
-  // Ett nej skjuter området bakåt, men stänger det inte.
-  it('lägger ett område med nej på personkortet sist', () => {
-    const asked = [note(person('sport'), 'no'), note(lived('food'), 'yes')];
-    expect(areaWeights(asked).get('sport')).toBe(2);
-    expect(pick([lived('sport'), lived('food', 'mer mat')], asked, () => 0)?.area).toBe('food');
-    expect(pick([lived('sport')], asked, () => 0)?.area).toBe('sport');
   });
 
   it('väljer också avbrott utan område', () => {
@@ -147,23 +111,22 @@ describe('pick', () => {
     expect(pick([], [])).toBeNull();
   });
 
-  // Hela livet: tolv avbrott i rad utan svar täcker alla tolv områden.
+  // Hela livet: lika många avbrott som det finns områden med frön täcker dem alla.
   it('sprider fröna över alla områden innan något område får ett andra', () => {
+    const seeded = new Set(SEEDS.map((seed) => seed.area));
     const asked: Note[] = [];
-    for (let i = 0; i < AREAS.length; i++) {
+    for (let i = 0; i < seeded.size; i++) {
       const item = nextBreak(asked, null, () => 0.5)!;
       asked.push(breakNote(item, 'deny'));
     }
-    expect(new Set(asked.map((item) => item.area)).size).toBe(AREAS.length);
-    expect(asked.every((item) => item.kind === 'person')).toBe(true);
+    expect(new Set(asked.map((item) => item.area)).size).toBe(seeded.size);
   });
 });
 
 describe('breakPlan', () => {
-  it('ber om personkort i de områden som inte frågats', () => {
+  it('ber om avbrott i tre olika områden som inte frågats', () => {
     const plan = breakPlan([], () => 0.5);
     expect(plan).toHaveLength(3);
-    expect(plan.every((slot) => slot.kind === 'person')).toBe(true);
     expect(new Set(plan.map((slot) => slot.area)).size).toBe(3);
   });
 
@@ -172,14 +135,12 @@ describe('breakPlan', () => {
       text: `p ${area.id}`,
       answer: 'no',
       area: area.id,
-      kind: 'person',
     }));
-    asked.push({ text: 'Jag pratar med djur jag möter', answer: 'yes', area: 'animals', kind: 'person' });
+    asked.push({ text: 'Jag har klappat en ko', answer: 'yes', area: 'animals' });
     const plan = breakPlan(asked, () => 0.5);
-    expect(plan[0]).toEqual({ area: 'animals', kind: 'experience' });
-    expect(plan[1]).toEqual({ area: 'food', kind: 'person' });
-    expect(plan[2].kind).toBe('experience');
-    expect(describePlan(plan, asked)).toContain('grävs i: eleven sa sant på «Jag pratar med djur jag möter»');
+    expect(plan[0]).toEqual({ area: 'animals' });
+    expect(plan[1]).toEqual({ area: 'food' });
+    expect(describePlan(plan, asked)).toContain('grävs i: eleven sa sant på «Jag har klappat en ko»');
   });
 });
 
@@ -191,9 +152,9 @@ describe('breakNote', () => {
     expect(breakNote(item, 'unsure').answer).toBe('unsure');
   });
 
-  it('sparar området och om det var ett personkort', () => {
-    const item: Break = { text: 'x', opens: 'y', area: 'music', kind: 'person' };
-    expect(breakNote(item, 'affirm')).toEqual({ text: 'x', answer: 'yes', opens: 'y', area: 'music', kind: 'person' });
+  it('sparar området', () => {
+    const item: Break = { text: 'x', opens: 'y', area: 'music' };
+    expect(breakNote(item, 'affirm')).toEqual({ text: 'x', answer: 'yes', opens: 'y', area: 'music' });
   });
 });
 
@@ -232,7 +193,7 @@ describe('breaksFromReply', () => {
     ]);
   });
 
-  it('behåller område och sort, och släpper ett område appen inte känner', () => {
+  it('behåller området, släpper ett område appen inte känner och bryr sig inte om en sort', () => {
     const reply = {
       breaks: [
         { text: 'Jag spelar schack', opens: 'spel', area: 'games', kind: 'experience' },
@@ -242,7 +203,7 @@ describe('breaksFromReply', () => {
     };
     expect(breaksFromReply(reply, [])).toEqual([
       { text: 'Jag spelar schack', opens: 'spel', area: 'games' },
-      { text: 'Jag sjunger i duschen', opens: 'gillar musik', area: 'music', kind: 'person' },
+      { text: 'Jag sjunger i duschen', opens: 'gillar musik', area: 'music' },
       { text: 'Jag har åkt raket', opens: 'rymden' },
     ]);
   });

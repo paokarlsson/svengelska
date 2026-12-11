@@ -38,49 +38,37 @@ blir ett frö, och ett avböjt minnesknep blir inget knep.
 
 `MAX_TOKENS = 16000` står kvar. Det är ett tak och kostar inget i sig.
 
-## Bredare avbrott — byggt, med ändringar
+## Bredare avbrott — byggt, med ändringar, och personkorten borttagna
 
-**Två sorters avbrott, båda sant/falskt.**
+**Ett slags avbrott, sant/falskt.** Varje avbrott är något eleven gjort, kan
+eller råkat ut för — «Jag har byggt en koja» — och ett «sant» öppnar ett ämne:
+skogen, verktyg, att bygga.
 
-| Sort | Exempel | Vad ett «sant» säger |
-| --- | --- | --- |
-| Upplevelse (som förut) | Jag har byggt en koja | Ett ämne: skogen, verktyg, att bygga |
-| Person (nytt) | Jag är oftast ute på helgerna | Trivs ute: exempel kan utspela sig i naturen |
-| Person (nytt) | Jag gör gärna saker med händerna | Gör hellre än läser |
-| Person (nytt) | Jag pratar med djur jag möter | Exempel kan ha djur i huvudrollen |
+Förslaget hade också *personkort* om vem eleven är («Jag är oftast ute på
+helgerna», «Jag gör gärna saker med händerna»), som skulle säga vilken värld
+exempel och minnesknep kommer ur. De byggdes, och är nu borttagna tillsammans
+med startrundans frågor om hur man vill ha det: de gav mest brus. Svar på
+personkort i en sparad profil släpps när den läses.
 
 **Tolv områden:** ute, sport, musik, skapa, djur, mat, spel, vänner, drömmar,
-resor, teknik, hemma (`intro/areas.ts`). Varje område har ett personkort bland
-fröna, och varje gammalt frö har fått ett område.
+resor, teknik, hemma (`intro/areas.ts`). Varje frö har ett område.
 
 **Koden väljer, inte Claude.**
 
-1. **Brett först, sedan djupare.** Inom ett område kommer personkortet före
-   upplevelsekorten. Ett ja på ett personkort grävs i direkt.
-2. **Hela livet jämnt.** Nästa kort tas ur området som frågats minst. Ett nej
-   på personkortet räknas som frågat dubbelt: området kommer tillbaka, men sist.
+1. **Hela livet jämnt.** Nästa kort tas ur området som frågats minst.
+2. **Djupare efter ett ja.** Ett frö kan ha en följdfråga som kommer vid nästa
+   avbrott, och när Claude skriver grävs det första kortet i det eleven senast
+   sa ja till.
 3. **Samma regler som förut:** lätt att svepa, inget prov, aldrig namn, adress
    eller skola, och anpassat till åldern.
 
-När Claude skriver avbrott får den en plan — område och sort för varje kort —
-och skriver bara texten.
+När Claude skriver avbrott får den en plan — ett område för varje kort — och
+skriver bara texten.
 
 **Ändringar mot förslaget, och varför:**
 
-- **Vanor, inte omdömen.** «Djur är roligare än prylar» och «Jag skrattar ofta
-  åt knasiga saker» blev inte kvar. En jämförelse kräver eftertanke, och ett
-  omdöme som låter bra säger nästan alla ja till — då säger svaret ingenting.
-  Personkorten är skrivna som vanor: «Jag är oftast ute på helgerna».
-- **Ingen humor bland områdena.** Startrundan frågar redan «Jag gillar
-  ordvitsar och konstiga ord» (draget `playful` i `personality.ts`). Ett
-  personkort om samma sak vore en andra profil bredvid den första.
-- **Personkort och personlighet hålls isär.** Dragen säger *hur* en lista byggs
-  — svårighet, udda ord, felsvar. Personkorten säger *vad* exemplen handlar om.
-  Ett ja på ett personkort blir inget ämnesintresse, och personkorten står för
-  sig när Claude läser profilen.
-- **Ingen sparad slutsats.** Personbilden lagras som svaren, inte som en
-  sammanfattning, och beskrivs för Claude vid läsning (`describePerson()`).
-  Samma hållning som resten av profilen.
+- **Ingen humor bland områdena.** «Jag skrattar ofta åt knasiga saker» blev
+  inte kvar: ett omdöme som låter bra säger nästan alla ja till.
 - **Avbrotten kan förklara sig.** Under varje avbrott står en tyst knapp,
   «Varför frågar appen?», som fäller upp en mening om vad svaret används till.
 
@@ -90,7 +78,7 @@ och skriver bara texten.
    gånger bland de senaste fem svaren (`isStubborn()`). Då skriver Claude en
    krok i bakgrunden, så att ingen behöver vänta.
 2. **Claude skriver kroken.** Den får ordet, vad som gick fel — till exempel
-   att eleven tog *although* för *dock* — och personbilden. Den ger tillbaka en
+   att eleven tog *although* för *dock* — och det appen vet om eleven. Den ger tillbaka en
    engelsk mening och dess svenska, högst tolv ord. Har eleven förväxlat ordet
    med ett annat ska meningen göra skillnaden tydlig.
 3. **Koden kastar det som inte duger.** En mening som inte innehåller ordet
@@ -101,7 +89,7 @@ och skriver bara texten.
 
 **Inte byggt än:** bilden. Meningen är kroken och fungerar utan bild; en
 bild från Gemini (Nano Banana, med samma nyckelmönster som i Italiano) kan
-läggas ovanpå. Skicka då bara meningen till Gemini, aldrig personbilden.
+läggas ovanpå. Skicka då bara meningen till Gemini, aldrig profilen.
 
 **Mät det.** Varje visad krok loggas (`hook.shown`) med hur många gånger den
 visats. Jämför hur ofta ett envist ord sitter efter en krok med hur ofta det
@@ -136,8 +124,8 @@ En vuxen som klarar `although` i startrundan ska inte möta lågstadiets
 ## Nästa steg
 
 - [x] Modell per uppdrag: Haiku för `break`, `intro` och `hook`
-- [x] Personkort bland fröna, områdeslista och «brett först, sedan djupare» i kod
-- [x] Personbilden i profilen, skickad med till list- och minnesknepsanropen
+- [x] Områdeslista för avbrotten, och området som frågats minst först, i kod
+- [x] Personkort bland fröna — byggt, och sedan borttaget: det gav mest brus
 - [x] Minnesknep: utlösare och Claude-mening
 - [x] «Varför frågar appen?» under avbrotten
 - [x] För lätta listor: säg det utan nyckel, ersätt dem med nyckel

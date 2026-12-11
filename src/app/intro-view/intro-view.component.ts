@@ -21,7 +21,6 @@ import {
 } from '@angular/core';
 import { QuestionNode, TreeWalk } from '../intro/follow-up';
 import { IntroCard, IntroPhase, IntroRun } from '../intro/intro-run';
-import { sayPersonality } from '../intro/personality';
 import { Profile } from '../intro/profile';
 import { sayLevel } from '../intro/skill';
 import { FollowUpWriter } from '../services/follow-up-writer';
@@ -47,7 +46,6 @@ import { Response } from '../training/word-state';
 const PHASE_TITLE: Record<IntroPhase, string> = {
   about: 'Det du gillar',
   you: 'Lite om dig',
-  how: 'Hur du vill ha det',
   // Ingen egen rubrik: ett avbrott ska inte presentera sig som ett.
   break: 'Lite om dig',
   words: 'Sant eller falskt',
@@ -159,7 +157,7 @@ export class IntroViewComponent implements OnInit, OnDestroy {
 
   /**
    * Intressena på slutkortet. Högst fem: den som sagt ja till alla fick annars
-   * inte plats med nivån och personligheten, eller med frågan kortet ställer.
+   * inte plats med nivån, eller med frågan kortet ställer.
    */
   get shownInterests(): string[] {
     return (this.result?.interests ?? []).slice(0, SHOWN_INTERESTS);
@@ -178,11 +176,6 @@ export class IntroViewComponent implements OnInit, OnDestroy {
   get levelText(): string | null {
     const level = this.result?.level ?? null;
     return level === null ? null : sayLevel(level);
-  }
-
-  /** Personligheten i en mening, eller `null` om inget drag stack ut. */
-  get personalityText(): string | null {
-    return this.result === null ? null : sayPersonality(this.result);
   }
 
   onAnswer(answer: SwipeAnswer): void {
@@ -226,7 +219,6 @@ export class IntroViewComponent implements OnInit, OnDestroy {
         this.tracker.log('intro.got', {
           ms: Date.now() - began,
           statements: batch.statements.map((item) => `${item.text} → ${item.opens}`),
-          traits: batch.traits.map((item) => `${item.trait} (${item.keyed > 0 ? 'sant = högt' : 'sant = lågt'}): ${item.text}`),
         });
         if (!this.gone) {
           this.run.supply(batch);
@@ -252,7 +244,6 @@ export class IntroViewComponent implements OnInit, OnDestroy {
     this.tracker.log('intro.bank', {
       why,
       statements: batch?.statements.map((item) => `${item.text} → ${item.opens}`) ?? [],
-      traits: batch?.traits.map((item) => `${item.trait}: ${item.text}`) ?? [],
     });
     if (batch !== null) {
       this.run.supply(batch);
@@ -314,11 +305,9 @@ export class IntroViewComponent implements OnInit, OnDestroy {
     this.current = this.run.next();
     if (this.current === null) {
       this.card = null;
-      // Vanorna följer med när startrundan görs om: de är vad någon gjort, och
-      // det har inte ändrats av att frågorna ställts igen. Varvens anteckningar
-      // om nivån gör det inte — ett nytt prov är en ny utgångspunkt.
-      const habits = this.profiles.profile?.habits;
-      this.result = habits === undefined ? this.run.profile() : { ...this.run.profile(), habits };
+      // Varvens anteckningar om nivån följer inte med när startrundan görs om:
+      // ett nytt prov är en ny utgångspunkt.
+      this.result = this.run.profile();
       // Sparas här, i samma stund sista kortet är besvarat, och inte när
       // slutkortet svepts. Det som svarats är svarat; det ska inte hänga på
       // att någon också hittar ut ur rundan.

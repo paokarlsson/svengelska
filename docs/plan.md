@@ -436,8 +436,8 @@ ligga under ytan, och listan sparas och körs direkt.
 
 **Appen frågar vem man är innan den frågar vad man kan.** Startrundan
 (`intro/intro-run.ts`) är fyra kort om intressen, två om ålder, ett om varför
-man övar, och sedan en trappa av riktiga ord varvad med fem kort om hur man vill
-ha det och resten av intressena. Fyra saker i den är beslut:
+man övar, och sedan en trappa av riktiga ord varvad med avbrott och resten av
+intressena. Fyra saker i den är beslut:
 
 - *Samma kort som resten.* En startrunda med egna knappar hade lärt ut ett
   gränssnitt som aldrig används igen. Den som svarat på «Jag gillar djur» kan
@@ -447,9 +447,10 @@ ha det och resten av intressena. Fyra saker i den är beslut:
   troligt, och därför kommer åldern före det — en vuxen ska inte börja vid
   `cat`. Provet läggs ut mellan de andra korten i stället för sist, så att det
   inte blir ett prov i slutet.
-- *Personligheten bara där den ändrar något.* Fem drag, och vart och ett finns
-  för att det ändrar en lista: hur långt över nivån, udda eller nyttiga ord, hur
-  felsvaren ser ut. Två av dem syns också i övningen och spåras där.
+- *Ingen personlighet.* Här fanns först fem drag — om det får vara svårt, udda
+  eller nyttiga ord, om man chansar — som vart och ett skulle ändra en lista.
+  De är borttagna: i praktiken gav de mest brus, och fem kort till innan något
+  hände. Nivån och intressena är det listorna skrivs efter.
 - *Två kort per trappsteg, ett sant och ett falskt.* Ett ensamt sant/falskt-kort
   är ett myntkast; med två går det inte att svepa sig uppåt genom att svara
   samma sak på allt. Det är samma räkning som gav kortet sitt tredje svar.

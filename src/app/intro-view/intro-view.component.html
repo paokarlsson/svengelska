@@ -40,9 +40,6 @@
             @if (levelText; as level) {
             <p class="face-text">{{level}}</p>
             }
-            @if (personalityText; as personality) {
-            <p class="face-text">{{personality}}</p>
-            }
             @if (learned > 0) {
             <p class="face-text">Och {{learned}} saker till som du berättat.</p>
             }
@@ -71,9 +68,6 @@
             }
             @if (levelText; as level) {
             <p class="face-text">{{level}}</p>
-            }
-            @if (personalityText; as personality) {
-            <p class="face-text">{{personality}}</p>
             }
         </app-swipe-view>
         } @else if (card; as swipe) {

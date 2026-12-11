@@ -10,8 +10,8 @@
  *
  * - **När** ett ord är envist avgör koden, ur samma mätningar som
  *   repetitionsplanen (`isStubborn()`). Ingen modell avgör vad som sitter.
- * - **Vad** kroken säger skriver Claude, med ordet, förväxlingen och
- *   personbilden ur avbrotten (`hookRequestText()`).
+ * - **Vad** kroken säger skriver Claude, med ordet, förväxlingen och det
+ *   appen vet om eleven (`hookRequestText()`).
  * - **Om** svaret duger avgör koden igen: en krok som inte innehåller ordet
  *   den ska hjälpa med kastas (`hookFromReply()`).
  *

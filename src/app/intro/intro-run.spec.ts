@@ -9,7 +9,6 @@ import {
   warmupWords,
   wordsOnStep,
 } from './intro-run';
-import { TRAITS } from './personality';
 import { SEEDS } from './breaks';
 import { TOP_LEVEL } from './profile';
 import { Response } from '../training/word-state';
@@ -115,7 +114,6 @@ describe('IntroRun', () => {
         { text: 'Jag lagar mat varje dag', opens: 'matlagning' },
         { text: 'Jag har bytt däck', opens: 'bilverkstaden' },
       ],
-      traits: [{ trait: 'challenge' as const, text: 'Jag vill att det går lätt', keyed: -1 as const }],
     };
 
     it('ber om att få skrivas först när åldern är avgjord', () => {
@@ -130,7 +128,7 @@ describe('IntroRun', () => {
       expect(run.wantsWriting).toBe(false);
     });
 
-    it('ersätter de fasta intressena och dragen det skrev ett eget påstående för', () => {
+    it('ersätter de fasta intressena', () => {
       const run = new IntroRun(seeded(1));
       const seen: IntroCard[] = [];
       for (let guard = 0; guard < 200 && run.next() !== null; guard++) {
@@ -145,13 +143,9 @@ describe('IntroRun', () => {
       const later = seen.slice(OPENING);
       expect(later.some((card) => card.kind === 'ask' && card.phase === 'about')).toBe(false);
       expect(texts).toContain('Jag har klappat en ko');
-      expect(texts).toContain('Jag vill att det går lätt');
-      expect(texts).not.toContain(TRAITS.find((item) => item.id === 'challenge')!.text);
-      // De andra dragen frågas fortfarande, med de fasta påståendena.
-      expect(later.filter((card) => card.kind === 'ask' && card.phase === 'how')).toHaveLength(TRAITS.length);
     });
 
-    it('läser ett skrivet drag åt det håll det var vänt, och gör ett sant område till ett intresse', () => {
+    it('gör ett sant område till ett intresse', () => {
       const run = new IntroRun(seeded(1));
       for (let guard = 0; guard < 200 && run.next() !== null; guard++) {
         run.answer(knowing(4)(run.next()!));
@@ -159,7 +153,6 @@ describe('IntroRun', () => {
           run.supply(batch);
         }
       }
-      expect(run.profile().traits?.challenge).toBe(-1);
       expect(run.profile().interests).toEqual(expect.arrayContaining(['bondgården', 'matlagning']));
       expect(run.profile().breaks?.find((note) => note.text === 'Jag har klappat en ko')?.opens).toBe('bondgården');
     });
@@ -188,10 +181,11 @@ describe('IntroRun', () => {
     });
   });
 
-  it('frågar om vart och ett av dragen, en gång', () => {
+  // Påståendena om hur man vill ha det är borttagna: de gav mest brus.
+  it('frågar bara om intressen, ålder och skäl utöver trappan och avbrotten', () => {
     const seen = play(new IntroRun(seeded(1)), knowing(TOP_LEVEL));
-    const how = seen.filter((card) => card.kind === 'ask' && card.phase === 'how');
-    expect(ids(how).sort()).toEqual(TRAITS.map((item) => item.id).sort());
+    const phases = new Set(seen.map((card) => card.phase));
+    expect([...phases].sort()).toEqual(['about', 'break', 'words', 'you']);
   });
 
   it('tar mätaren till slutet utan att backa', () => {
@@ -235,26 +229,6 @@ describe('IntroRun', () => {
       for (const about of ABOUT) {
         expect(all).toContain(about.id);
       }
-    });
-  });
-
-  describe('dragen', () => {
-    it('sparar vad ett ja betyder för draget, inte svaret', () => {
-      const run = new IntroRun(seeded(1));
-      play(run, knowing(0));
-      // Ja till «Det får gärna vara svårt» är för motstånd; ja till «Jag
-      // tröttnar fort» är emot uthållighet.
-      expect(run.profile().traits).toMatchObject({ challenge: 1, persistent: -1, careful: -1 });
-    });
-
-    it('sparar ett vet ej som noll', () => {
-      const run = new IntroRun(seeded(1));
-      play(run, () => 'unsure');
-      expect(Object.values(run.profile().traits ?? {})).toEqual(TRAITS.map(() => 0));
-    });
-
-    it('säger inget om dragen innan de frågats', () => {
-      expect(new IntroRun(seeded(1)).profile().traits).toBeUndefined();
     });
   });
 
