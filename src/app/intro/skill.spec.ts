@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Profile, RoundNote, TOP_LEVEL, emptyProfile } from './profile';
-import { MIN_ANSWERED, describeSkill, moved, sayLevel, skillOf, lagom, outgrown, tooEasy, warmupFor } from './skill';
-import { wordsOnStep } from './intro-run';
+import { MIN_ANSWERED, describeSkill, moved, narrowed, sayLevel, skillOf, skillRange, lagom, outgrown, tooEasy, warmupFor } from './skill';
+import { wordsOnStep } from './placement';
 
 const round = (aim: number, hits: number, answered = 20): RoundNote => ({ list: 'l', aim, answered, hits });
 const profile = (level: number | null, rounds: RoundNote[] = []): Profile => ({
@@ -49,6 +49,55 @@ describe('skillOf', () => {
 
   it('börjar vid första varvet för den som hoppade över provet', () => {
     expect(skillOf(profile(null, [round(1, 20)]))).toBe(2);
+  });
+});
+
+describe('skillRange', () => {
+  const ranged = (range: [number, number], rounds: RoundNote[] = []): Profile => ({
+    ...profile(Math.round((range[0] + range[1]) / 2), rounds),
+    range,
+  });
+
+  it('är testets spann innan något varv spelats, och mitten är nivån', () => {
+    expect(skillRange(ranged([3, 5]))).toEqual([3, 5]);
+    expect(skillOf(ranged([3, 5]))).toBe(4);
+  });
+
+  it('är bara steget för en profil från före spannet', () => {
+    expect(skillRange(profile(4))).toEqual([4, 4]);
+  });
+
+  it('smalnar av runt en lista mitt i spannet som går lagom', () => {
+    expect(skillRange(ranged([2, 6], [round(4, 10)]))).toEqual([3, 5]);
+  });
+
+  it('lyfter golvet för en för lätt lista, och sänker taket för en för svår', () => {
+    expect(skillRange(ranged([3, 6], [round(4, 19)]))).toEqual([5, 6]);
+    expect(skillRange(ranged([3, 6], [round(5, 2)]))).toEqual([3, 4]);
+  });
+
+  it('bryr sig inte om en lagom lista långt under spannet', () => {
+    expect(skillRange(ranged([5, 7], [round(1, 10)]))).toEqual([5, 7]);
+  });
+
+  it('vidgar taket när ett provord över spannet sitter', () => {
+    const note: RoundNote = { ...round(4, 3, 3), probes: [{ step: 5, hit: true }, { step: 6, hit: false }] };
+    expect(narrowed([3, 5], note)).toEqual([3, 6]);
+  });
+
+  it('sänker golvet när ett provord under spannet inte sitter', () => {
+    const note: RoundNote = { ...round(4, 3, 3), probes: [{ step: 2, hit: false }] };
+    expect(narrowed([3, 5], note)).toEqual([2, 5]);
+  });
+
+  it('säger inget om provord som gick som väntat', () => {
+    const note: RoundNote = { ...round(4, 3, 3), probes: [{ step: 2, hit: true }, { step: 5, hit: false }] };
+    expect(narrowed([3, 5], note)).toEqual([3, 5]);
+  });
+
+  it('säger i frågan att nivån är osäker när spannet är brett', () => {
+    expect(describeSkill(ranged([2, 6]))).toContain('osäker');
+    expect(describeSkill(ranged([4, 5]))).not.toContain('osäker');
   });
 });
 

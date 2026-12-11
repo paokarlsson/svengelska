@@ -79,6 +79,17 @@ export interface RoundNote {
   /** Aldrig sedda håll som besvarades, och hur många av dem som var rätt i tempo. */
   answered: number;
   hits: number;
+  /**
+   * Provorden i varvet: steget de hämtades från och om första försöket satt
+   * i tempo. Se `probeWords()` i `placement.ts`. Saknas på varv utan provord.
+   */
+  probes?: ProbeNote[];
+}
+
+/** Ett provord och hur det gick. */
+export interface ProbeNote {
+  step: number;
+  hit: boolean;
 }
 
 /** Så många varv nivån minns. De äldsta faller bort; nivån ska kunna röra sig. */
@@ -98,6 +109,17 @@ export interface Profile {
    * mot är `skillOf()` i `skill.ts`, som börjar här och flyttas av varven.
    */
   level: number | null;
+  /**
+   * Spannet nivåtestet lämnade, lägst och högst. Saknas för en profil från
+   * före spannet — då är spannet bara `level`. Precis som `level` ändras det
+   * aldrig efteråt; spannet listorna skrivs mot är `skillRange()`.
+   */
+  range?: [number, number];
+  /**
+   * Bankens ord som redan frågats, i testet eller som provord i ett varv. Ett
+   * ord frågas bara en gång.
+   */
+  probed?: string[];
   /**
    * Svaren på följdfrågorna som Claude skrev efter startrundan, i den ordning
    * de besvarades. Saknas för den som sa att appen visste nog.
@@ -159,6 +181,18 @@ export function readProfile(value: unknown): Profile {
       ? LEVEL_FROM_V1[clamp(Math.round(raw['level']), 0, LEVEL_FROM_V1.length - 1)]
       : clamp(Math.round(raw['level']), 0, TOP_LEVEL);
   }
+  const range = raw['range'];
+  if (!legacy && Array.isArray(range) && range.length === 2 && range.every(isNumber)) {
+    const low = clamp(Math.round(Math.min(range[0], range[1])), 0, TOP_LEVEL);
+    const high = clamp(Math.round(Math.max(range[0], range[1])), 0, TOP_LEVEL);
+    profile.range = [low, high];
+  }
+  if (Array.isArray(raw['probed'])) {
+    const probed = raw['probed'].filter((item): item is string => typeof item === 'string');
+    if (probed.length > 0) {
+      profile.probed = probed;
+    }
+  }
   const notes = readNotes(raw['notes']);
   if (notes.length > 0) {
     profile.notes = notes;
@@ -175,6 +209,7 @@ export function readProfile(value: unknown): Profile {
       aim: clamp(note.aim, 0, TOP_LEVEL),
       answered: Math.round(note.answered),
       hits: Math.min(Math.round(note.hits), Math.round(note.answered)),
+      ...readProbes(note.probes),
     }));
   }
   return profile;
@@ -200,6 +235,19 @@ function readNotes(value: unknown): Note[] {
         return read;
       })
     : [];
+}
+
+function readProbes(value: unknown): { probes?: ProbeNote[] } {
+  if (!Array.isArray(value)) {
+    return {};
+  }
+  const probes = value
+    .filter((item): item is ProbeNote => {
+      const raw = item as Record<string, unknown> | null;
+      return typeof raw === 'object' && raw !== null && isNumber(raw['step']) && typeof raw['hit'] === 'boolean';
+    })
+    .map((item) => ({ step: clamp(Math.round(item.step), 0, TOP_LEVEL), hit: item.hit }));
+  return probes.length > 0 ? { probes } : {};
 }
 
 function isRoundNote(value: unknown): value is RoundNote {

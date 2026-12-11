@@ -19,35 +19,24 @@
     </div>
 
     <div class="stage">
-        @if (after === 'check' && check && result) {
-        <!-- Ett tryck på kortet gör ingenting: frågan har två svar, och ett
-             tryck kan inte säga vilket. Raden under kortet går att trycka på. -->
-        <app-swipe-view
-            [card]="check"
-            (answered)="onCheckSwipe($event)"
-            (completed)="onCheckLanded()">
-            <span class="face-label">Det här vet jag om dig</span>
-            @if (shownInterests.length > 0) {
-            <ul class="likes">
-                @for (interest of shownInterests; track interest) {
-                <li>{{interest}}</li>
-                }
-                @if (hiddenInterests > 0) {
-                <li>+{{hiddenInterests}}</li>
+        @if (options.length > 0) {
+        <div class="pick">
+            <p class="pick-lead">Tryck på det du vill att orden ska handla om. Välj så många du vill.</p>
+            <ul class="cats">
+                @for (option of options; track option.id) {
+                <li>
+                    <button type="button" class="cat" [class.cat--on]="picked.has(option.id)"
+                        [attr.aria-pressed]="picked.has(option.id)" (click)="toggle(option.id)">
+                        {{option.label}}
+                    </button>
+                </li>
                 }
             </ul>
-            }
-            @if (levelText; as level) {
-            <p class="face-text">{{level}}</p>
-            }
-            @if (learned > 0) {
-            <p class="face-text">Och {{learned}} saker till som du berättat.</p>
-            }
-            <p class="face-text face-ask">Du vet vem jag är nu.</p>
-        </app-swipe-view>
-        } @else if (after === 'waiting') {
-        <p class="thinking" role="status">Jag tänker ut nästa fråga …</p>
-        } @else if (after === 'end' && result; as profile) {
+            <button type="button" class="ui-btn ui-btn--primary pick-go" (click)="choose()">
+                {{picked.size === 0 ? 'Hoppa över' : 'Vidare'}}
+            </button>
+        </div>
+        } @else if (result; as profile) {
         <app-swipe-view
             [card]="ending"
             (answered)="onEndSwipe($event)"
@@ -64,7 +53,7 @@
                 }
             </ul>
             } @else {
-            <p class="face-text">Du sa inte ja till något — då får du välja tema själv.</p>
+            <p class="face-text">Du valde inget tema — då får du välja lista själv.</p>
             }
             @if (levelText; as level) {
             <p class="face-text">{{level}}</p>
@@ -75,7 +64,7 @@
         }
     </div>
 
-    @if (after === 'check' || after === 'end') {
+    @if (result) {
     <p class="note">
         Det här sparas bara i den här webbläsaren, och används när appen skriver listor åt dig.
     </p>

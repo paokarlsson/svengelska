@@ -99,6 +99,20 @@ describe('TrainingSession', () => {
       expect(session.summary().fresh.hits).toBe(0);
       expect(session.summary().fresh.answered).toBe(ROUND_WORDS * 2);
     });
+
+    it('räknar provorden för sig, bara från engelska', () => {
+      const probes = [
+        { pair: { en: 'p-low', sv: 'q-low', distractorsEn: ['w0'], distractorsSv: ['o0'] }, step: 2 },
+        { pair: { en: 'p-high', sv: 'q-high', distractorsEn: ['w1'], distractorsSv: ['o1'] }, step: 6 },
+      ];
+      const session = new TrainingSession(engine, CATALOG, CATALOG, seeded(1), Date.now(), undefined, probes);
+      play(session, (task) => (task.statement.pair.en === 'p-high' ? 'unsure' : right(task)));
+      const summary = session.summary();
+      expect(summary.fresh).toEqual({ answered: (ROUND_WORDS - 2) * 2, hits: (ROUND_WORDS - 2) * 2 });
+      expect(summary.probes).toEqual(expect.arrayContaining([{ step: 2, hit: true }, { step: 6, hit: false }]));
+      expect(summary.probes).toHaveLength(2);
+      expect(session.probesInRound.sort()).toEqual(['p-high', 'p-low']);
+    });
   });
 
   it('inleder varvet med kalibreringen och sedan tjugo kort', () => {

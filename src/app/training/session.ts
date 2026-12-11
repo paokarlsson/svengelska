@@ -15,6 +15,7 @@
  * repetitionsplan ta över urvalet: en plan som drar ett ord i taget är ingen
  * plan.
  */
+import type { ProbeNote } from '../intro/profile';
 import { Channel } from '../services/progress-store';
 import { Statement, statementFor, statementWith } from '../words/distractors';
 import { Random, pick } from '../words/shuffle';
@@ -59,6 +60,18 @@ export interface RoundSummary {
    * någon kunde *innan* övningen — se `intro/skill.ts`.
    */
   fresh: { answered: number; hits: number };
+  /**
+   * Provorden: steget de kom från och om första försöket från engelska satt i
+   * tempo. Räknas inte in i `fresh`, eftersom de inte ligger på listans nivå.
+   * Se `probeWords()` i `intro/placement.ts`.
+   */
+  probes: ProbeNote[];
+}
+
+/** Ett provord till varvet, och steget i nivåtestets bank det kom från. */
+export interface RoundProbe {
+  pair: WordPair;
+  step: number;
 }
 
 /**
@@ -91,6 +104,9 @@ export class TrainingSession {
   /** Håll som aldrig setts förut och ännu inte besvarats i varvet. */
   private readonly unseen = new Set<string>();
   private readonly freshTally = { answered: 0, hits: 0 };
+  /** Provordens steg, efter ordets nyckel. */
+  private readonly probeSteps = new Map<string, number>();
+  private readonly probeNotes: ProbeNote[] = [];
 
   /**
    * Kort varvet lovade. Ett fält och ingen längd: köerna töms medan de spelas.
@@ -116,10 +132,18 @@ export class TrainingSession {
     now: number = Date.now(),
     /** Uppvärmningsord på elevens nivå, om de är kända. Se `warmupWords()`. */
     private readonly warmup: readonly WordPair[] = EASY_WORDS,
+    /**
+     * Provord att blanda in bland de nya orden. Läggs först bland dem, så att
+     * de kommer med om det finns plats för nya ord alls.
+     */
+    probes: readonly RoundProbe[] = [],
   ) {
+    for (const probe of probes) {
+      this.probeSteps.set(pairKey(probe.pair), probe.step);
+    }
     const words = pickRoundWords(
       catalog,
-      fresh,
+      [...probes.map((probe) => probe.pair), ...fresh],
       (word) => engine.statFor(word),
       now,
       engine.newBudget(catalog, now),
@@ -144,6 +168,14 @@ export class TrainingSession {
 
   get answered(): number {
     return this.answers;
+  }
+
+  /** Provorden som fick plats i varvet, på engelska. */
+  get probesInRound(): string[] {
+    const shown = new Set([...this.lookup.values()].map((word) => pairKey(word.pair)));
+    return [...this.probeSteps.keys()]
+      .filter((key) => shown.has(key))
+      .map((key) => [...this.lookup.values()].find((word) => pairKey(word.pair) === key)!.pair.en);
   }
 
   /**
@@ -247,9 +279,15 @@ export class TrainingSession {
     };
     // Bara första försöket. Andra chansen kommer efter att facit visats.
     if (this.unseen.delete(keyOf(word))) {
-      this.freshTally.answered++;
-      if (outcome === 'hit') {
-        this.freshTally.hits++;
+      const step = this.probeSteps.get(pairKey(word.pair));
+      if (step === undefined) {
+        this.freshTally.answered++;
+        if (outcome === 'hit') {
+          this.freshTally.hits++;
+        }
+      } else if (word.direction === 'en') {
+        // Bara från engelska, som i testet: det är det hållet stegen mättes åt.
+        this.probeNotes.push({ step, hit: outcome === 'hit' });
       }
     }
     this.take(word);
@@ -301,6 +339,7 @@ export class TrainingSession {
       mastered: this.engine.masteredCount(this.catalog),
       longest: this.longestRun,
       fresh: { ...this.freshTally },
+      probes: [...this.probeNotes],
     };
   }
 

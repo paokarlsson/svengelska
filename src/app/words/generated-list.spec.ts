@@ -8,7 +8,7 @@ import {
   listRequestText,
   withoutLeaks,
 } from './generated-list';
-import { LADDER } from '../intro/intro-run';
+import { BANK as LADDER } from '../intro/placement';
 import { TOP_LEVEL, emptyProfile } from '../intro/profile';
 import { WordBlock } from './word-catalog';
 

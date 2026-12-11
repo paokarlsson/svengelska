@@ -15,7 +15,7 @@
  * aldrig gjort startrundan har ingen profil, och då antecknas inget.
  */
 import { Injectable } from '@angular/core';
-import { Profile, ROUNDS_KEPT, readProfile, storedProfile } from '../intro/profile';
+import { Profile, ROUNDS_KEPT, RoundNote, readProfile, storedProfile } from '../intro/profile';
 import { RoundSummary } from '../training/session';
 
 export const PROFILE_KEY = 'svengelska-profile';
@@ -52,13 +52,21 @@ export class ProfileStore {
    * `aim` är nivån listan skrevs för, eller `null` om den är okänd — då säger
    * varvet inget om nivån, och inget antecknas.
    */
-  noteRound(list: string, aim: number | null, summary: RoundSummary): void {
+  noteRound(list: string, aim: number | null, summary: RoundSummary, probed: readonly string[] = []): void {
     const profile = this.profile;
-    if (profile === null || aim === null || summary.fresh.answered === 0) {
+    if (profile === null || aim === null || (summary.fresh.answered === 0 && summary.probes.length === 0)) {
       return;
     }
-    const note = { list, aim, answered: summary.fresh.answered, hits: summary.fresh.hits };
-    this.save({ ...profile, rounds: [...(profile.rounds ?? []), note].slice(-ROUNDS_KEPT) });
+    const note: RoundNote = { list, aim, answered: summary.fresh.answered, hits: summary.fresh.hits };
+    if (summary.probes.length > 0) {
+      note.probes = [...summary.probes];
+    }
+    const asked = [...(profile.probed ?? []), ...probed.filter((en) => !(profile.probed ?? []).includes(en))];
+    this.save({
+      ...profile,
+      rounds: [...(profile.rounds ?? []), note].slice(-ROUNDS_KEPT),
+      ...(asked.length > 0 ? { probed: asked } : {}),
+    });
   }
 
   clear(): void {

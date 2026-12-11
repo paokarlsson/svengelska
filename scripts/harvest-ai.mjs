@@ -38,10 +38,14 @@ if (files.length === 0) {
   process.exit(1);
 }
 
-/** Trappans ord i ordning, två per steg — för att läsa nivån ur en fråga. */
-const ladder = [...readFileSync(resolve(root, 'src/app/intro/intro-run.ts'), 'utf8').matchAll(/\{ en: '([^']+)', shown:/g)].map(
-  (match) => match[1],
-);
+/**
+ * Nivåtestets exempelord i ordning, två per steg — för att läsa nivån ur en
+ * fråga. Banken har tio ord per steg, och de två första är de som beskriver
+ * nivån (`wordsOnStep()`).
+ */
+const ladder = [...readFileSync(resolve(root, 'src/app/intro/placement.ts'), 'utf8').matchAll(/^    [tf]\('([^']+)'/gm)]
+  .map((match) => match[1])
+  .filter((_, index) => index % 10 < 2);
 const TOP = ladder.length / 2;
 
 /** Fröna, som inte ska skördas: de följer redan med. */
