@@ -52,19 +52,12 @@ function knowing(upTo: number) {
 }
 
 describe('Placement', () => {
-  it('är alltid tio kort: åtta riktiga och två påhittade', () => {
+  it('är alltid åtta kort, alla riktiga ord', () => {
     for (let upTo = 0; upTo <= TOP_LEVEL; upTo++) {
       const seen = play(new Placement(seeded(upTo + 1)), knowing(upTo));
-      expect(seen).toHaveLength(10);
-      expect(seen.filter((card) => card.step === null)).toHaveLength(2);
+      expect(seen).toHaveLength(8);
+      expect(seen.every((card) => card.step !== null)).toBe(true);
     }
-  });
-
-  it('lägger de påhittade orden som tredje och sjunde kort', () => {
-    const seen = play(new Placement(seeded(3)), knowing(4));
-    expect(seen.map((card) => card.step === null)).toEqual([
-      false, false, true, false, false, false, true, false, false, false,
-    ]);
   });
 
   it('hamnar högst ett steg från den som kan allt under ett visst steg', () => {
@@ -84,18 +77,6 @@ describe('Placement', () => {
     const placement = new Placement(seeded(1));
     play(placement, () => 'unsure');
     expect(placement.result()!.level).toBe(0);
-  });
-
-  // Den som säger sant om ord som inte finns chansar, och då säger hens rätta
-  // svar mindre: golvet går ner ett steg per påhittat ord.
-  it('sänker golvet för den som säger sant om påhittade ord', () => {
-    const honest = new Placement(seeded(5));
-    play(honest, knowing(6));
-    const guessing = new Placement(seeded(5));
-    play(guessing, (card) => (card.step === null ? 'affirm' : knowing(6)(card)));
-    expect(guessing.result()!.guesses).toBe(2);
-    expect(guessing.result()!.level).toBe(honest.result()!.level);
-    expect(guessing.result()!.range[0]).toBe(Math.max(0, honest.result()!.range[0] - 2));
   });
 
   it('börjar med ett sant påstående', () => {

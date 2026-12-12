@@ -76,6 +76,16 @@ describe('TrainingSession', () => {
     expect(probes.every((task) => task.statement.pair.en.startsWith('warm-'))).toBe(true);
   });
 
+  it('visar bara varvets egna kort när uppvärmningen är avstängd', () => {
+    const fresh = CATALOG.slice(0, ROUND_WORDS);
+    const session = new TrainingSession(engine, CATALOG, fresh, seeded(1), Date.now(), null);
+    const tasks = play(session, 'affirm');
+    expect(tasks.length).toBeGreaterThan(0);
+    expect(tasks.every((task) => task.calibration === null)).toBe(true);
+    const listed = new Set(fresh.map(pairKey));
+    expect(tasks.every((task) => listed.has(pairKey(task.statement.pair)))).toBe(true);
+  });
+
   describe('nya ord', () => {
     const right = (task: Task): Response => (task.statement.truthy ? 'affirm' : 'deny');
 

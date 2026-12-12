@@ -28,19 +28,15 @@ import { RoundSummary, Task, TrainingSession } from '../training/session';
 import { CALIBRATION_CARDS } from '../training/calibration';
 import { TrainingEngine } from '../training/training-engine';
 import { Response } from '../training/word-state';
-import { DirectedWord, WordBlock, WordPair } from '../words/word-catalog';
+import { WordBlock } from '../words/word-catalog';
 import { wordKey } from '../words/word-catalog';
 import { WordLibrary } from '../words/word-library';
 import { Tracker } from '../services/tracker';
 import { ProfileStore } from '../services/profile-store';
-import { BREAK_AT, BreakDeck } from '../services/break-deck';
 import { DueHook, HookStore } from '../services/hook-store';
 import { ListRefill } from '../services/list-refill';
-import { Break } from '../intro/breaks';
-import { skillOf, skillRange, warmupFor } from '../intro/skill';
-import { probeWords } from '../intro/placement';
-import { ROUND_WORDS, isNew } from '../training/round';
-import { RoundProbe } from '../training/session';
+import { skillOf } from '../intro/skill';
+import { ROUND_WORDS } from '../training/round';
 
 /** Så många flyttade håll som skrivs ut under slutkortet. */
 const ADVANCED_SHOWN = 4;
@@ -65,7 +61,6 @@ export class SessionViewComponent implements OnInit, OnDestroy {
   private readonly library = inject(WordLibrary);
   private readonly tracker = inject(Tracker);
   private readonly profiles = inject(ProfileStore);
-  private readonly breaks = inject(BreakDeck);
   private readonly hooks = inject(HookStore);
   private readonly refill = inject(ListRefill);
 
@@ -94,13 +89,6 @@ export class SessionViewComponent implements OnInit, OnDestroy {
   /** Hållet slutkortet sveptes åt. Verkställs när kortet lämnat bordet. */
   private swiped: Response | null = null;
   /**
-   * Avbrottet som ligger på bordet, eller `null`. Ett per varv, mitt i — se
-   * `intro/breaks.ts`. Det räknas inte i varvet och rör inte sviten.
-   */
-  private breakItem: Break | null = null;
-  /** Om varvet redan haft sitt avbrott. */
-  private hadBreak = false;
-  /**
    * Minnesknepet som väntar på att missen lämnat bordet, eller `null`. Se
    * `services/hook-store.ts`.
    */
@@ -123,28 +111,23 @@ export class SessionViewComponent implements OnInit, OnDestroy {
 
   start(): void {
     const fresh = this.library.playable(this.list);
-    this.probes = this.probesFor(fresh);
     this.session = new TrainingSession(
       this.engine,
       this.library.words,
       fresh,
       Math.random,
       Date.now(),
-      warmupFor(this.profiles.profile) ?? undefined,
-      this.probes,
+      // Ingen uppvärmning och inga provord: varvet visar bara listans ord och
+      // de egna ord som ska repeteras.
+      null,
     );
     this.summary = null;
     this.record = false;
     this.ending = null;
-    this.breakItem = null;
-    this.hadBreak = false;
     this.pendingHook = null;
     this.hook = null;
     this.hookCard = null;
     this.hooks.newRound();
-    // Skrivs i bakgrunden nu, så att ett skrivet avbrott finns när varvet är
-    // halvvägs. Utan nyckel gör det ingenting.
-    this.breaks.refill();
     this.slots = Array.from({ length: this.session.target }, (_, index) => index);
     this.tracker.log('round', {
       list: this.list.id,
@@ -200,11 +183,6 @@ export class SessionViewComponent implements OnInit, OnDestroy {
   }
 
   onAnswer(answer: SwipeAnswer): void {
-    if (this.breakItem !== null) {
-      const note = this.breaks.answer(this.breakItem, answer.response);
-      this.tracker.log('break', { ...this.breakItem, as: note?.answer ?? null });
-      return;
-    }
     if (this.task === null) {
       return;
     }
@@ -236,7 +214,6 @@ export class SessionViewComponent implements OnInit, OnDestroy {
   }
 
   onCompleted(): void {
-    this.breakItem = null;
     if (this.pendingHook !== null) {
       this.hook = this.pendingHook;
       this.pendingHook = null;
@@ -348,38 +325,6 @@ export class SessionViewComponent implements OnInit, OnDestroy {
     this.exited.emit();
   }
 
-  /** Om det är dags för varvets avbrott: halvvägs, en gång, och bara med en profil. */
-  private breakDue(): boolean {
-    const half = Math.ceil(this.session.target * BREAK_AT);
-    return (
-      !this.hadBreak &&
-      this.breaks.available &&
-      this.session.answered >= half &&
-      this.session.answered < this.session.target
-    );
-  }
-
-  /** Provorden i varvet som pågår. */
-  private probes: RoundProbe[] = [];
-
-  /**
-   * Provorden till ett varv: bara när listan är ny — minst halva varvet nya
-   * ord — och bara med ett spann att pröva. En lista som repeteras ska få
-   * repeteras i fred. Se `probeWords()`.
-   */
-  private probesFor(fresh: readonly WordPair[]): RoundProbe[] {
-    const profile = this.profiles.profile;
-    const range = profile === null ? null : skillRange(profile);
-    const statOf = (word: DirectedWord) => this.engine.statFor(word);
-    const unseen = fresh.filter((pair) => isNew(pair, statOf)).length;
-    if (profile === null || range === null || unseen < ROUND_WORDS / 2) {
-      return [];
-    }
-    const probed = new Set(profile.probed ?? []);
-    const known = new Set(this.library.words.map((pair) => pair.en));
-    return probeWords(range, (en) => probed.has(en) || known.has(en));
-  }
-
   /** Nivån som profilen säger just nu, för loggen. */
   private skill(): number | null {
     const profile = this.profiles.profile;
@@ -387,15 +332,6 @@ export class SessionViewComponent implements OnInit, OnDestroy {
   }
 
   private advance(): void {
-    if (this.breakDue()) {
-      this.hadBreak = true;
-      this.breakItem = this.breaks.peek();
-      if (this.breakItem !== null) {
-        this.task = null;
-        this.card = { kind: 'ask', text: this.breakItem.text, why: true };
-        return;
-      }
-    }
     this.task = this.session.nextTask();
     this.card = this.task === null ? null : { kind: 'trueFalse', statement: this.task.statement };
     if (this.task === null) {

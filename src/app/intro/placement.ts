@@ -1,5 +1,5 @@
 /**
- * Nivåtestet: tio svep som hittar var orden ska ligga.
+ * Nivåtestet: åtta svep som hittar var orden ska ligga.
  *
  * Förut var det en trappa med två ord per steg, där båda måste vara rätt. Den
  * hade tre fel. Nivån hängde på just de två orden. Ett slarvfel sänkte ett
@@ -18,10 +18,9 @@
  * på ett steg slumpas, så att nivån inte hänger på ett enda ord, men vägen
  * genom rutnätet beror bara på svaren.
  *
- * Två av korten är **påhittade ord** (`PSEUDO`). Det enda ärliga svaret på
- * «to flurge = att fnissa» är falskt eller vet ej. Den som svarar sant
- * chansar, och då flyttas spannets golv ner ett steg per gång: rätta svar
- * från någon som chansar säger mindre.
+ * Här fanns förut två **påhittade ord** (`PSEUDO`) som skulle avslöja
+ * chansning. De är avstängda (`PSEUDO_AFTER` är tomt): appen visar bara
+ * riktiga ord.
  *
  * Filen håller sitt eget tillstånd men når varken lagret eller en vy.
  */
@@ -207,8 +206,12 @@ export const MOVES: readonly number[] = [2, 1.5, 1, 1, 0.5, 0.5, 0.5, 0.5];
 /** Var testet börjar. Mitt på skalan: appen vet inget om den som övar. */
 export const START = TOP_LEVEL / 2;
 
-/** Efter så många riktiga ord kommer ett påhittat. */
-export const PSEUDO_AFTER: readonly number[] = [2, 5];
+/**
+ * Efter så många riktiga ord kommer ett påhittat. Tomt: testet visar bara
+ * riktiga ord. De påhittade orden förvirrade mer än de mätte — facit efter
+ * svaret visade dem som om de fanns — och appen ska bara visa ord.
+ */
+export const PSEUDO_AFTER: readonly number[] = [];
 
 /** Ett kort i testet. `step` är `null` för ett påhittat ord. */
 export interface PlacementCard {

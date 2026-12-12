@@ -130,8 +130,13 @@ export class TrainingSession {
     fresh: readonly WordPair[],
     private readonly random: Random = Math.random,
     now: number = Date.now(),
-    /** Uppvärmningsord på elevens nivå, om de är kända. Se `warmupWords()`. */
-    private readonly warmup: readonly WordPair[] = EASY_WORDS,
+    /**
+     * Uppvärmningsord på elevens nivå, om de är kända. Se `warmupWords()`.
+     *
+     * `null` stänger av uppvärmningen: varvet visar då bara sina egna kort, och
+     * golvet mäts i stället på de ord i varvet som redan satt när det började.
+     */
+    private readonly warmup: readonly WordPair[] | null = EASY_WORDS,
     /**
      * Provord att blanda in bland de nya orden. Läggs först bland dem, så att
      * de kommer med om det finns plats för nya ord alls.
@@ -153,7 +158,8 @@ export class TrainingSession {
     this.easy = engine.masteredWords(catalog);
     // Ett tomt varv kalibreras inte. Golvet är ett instrument för att mäta
     // korten som kommer, och kommer inga kort finns ingenting att mäta.
-    this.calibration = this.size === 0 ? [] : calibrationCards(this.easy, random, warmup);
+    this.calibration =
+      this.size === 0 || warmup === null ? [] : calibrationCards(this.easy, random, warmup);
 
     for (const card of this.cards) {
       const key = keyOf(card);
@@ -263,6 +269,14 @@ export class TrainingSession {
       return null;
     }
 
+    // Utan uppvärmning mäts golvet på varvets egna kort: ett ord som satt redan
+    // när varvet började och nu besvaras rätt är just «ett ord man kan».
+    if (this.warmup === null && response !== 'unsure' && this.isEasy(task.statement.pair)) {
+      const truthy = task.statement.truthy;
+      if ((response === 'affirm') === truthy) {
+        this.engine.calibrate(`${task.statement.direction}:${truthy}` as Channel, seconds);
+      }
+    }
     const outcome = this.engine.record(task.statement, response, seconds);
     this.tally[outcome]++;
     this.answers++;
@@ -381,7 +395,7 @@ export class TrainingSession {
     const pool =
       this.easy.length >= CALIBRATION_CARDS
         ? this.easy
-        : this.warmup.length >= CALIBRATION_CARDS
+        : this.warmup !== null && this.warmup.length >= CALIBRATION_CARDS
           ? this.warmup
           : EASY_WORDS;
     const candidates = pool.filter(
@@ -389,6 +403,12 @@ export class TrainingSession {
     );
     const pair = pick(candidates, this.random);
     return pair === null ? null : { ...discarded, word: { ...discarded.word, pair } };
+  }
+
+  /** Om ordet satt redan när varvet började. */
+  private isEasy(pair: WordPair): boolean {
+    const key = pairKey(pair);
+    return this.easy.some((known) => pairKey(known) === key);
   }
 
   /** Tar kortet ur den kö det stod i. */
