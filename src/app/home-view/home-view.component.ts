@@ -66,6 +66,8 @@ import { WordLibrary } from '../words/word-library';
 interface BlockCard {
   block: WordBlock;
   mastered: number;
+  /** Ord som svarats rätt åt båda hållen minst en gång. Sitter-orden ingår. */
+  practiced: number;
   started: boolean;
   /** Om listan kommit till här. Bara sådana går att ta bort. */
   own: boolean;
@@ -129,6 +131,7 @@ export class HomeViewComponent implements OnInit, OnDestroy {
   private readonly hooks = inject(HookStore);
   private readonly refill = inject(ListRefill);
   private refilled: Subscription | null = null;
+  private refillFailures: Subscription | null = null;
   private readonly voice = inject(Voice);
 
   askingReset = false;
@@ -220,7 +223,22 @@ export class HomeViewComponent implements OnInit, OnDestroy {
         this.changes.markForCheck();
       }
     });
+    this.refillFailures = this.refill.failures.subscribe(() => {
+      if (!this.gone) {
+        this.changes.markForCheck();
+      }
+    });
     this.refill.topUp(this.writing);
+  }
+
+  /** Om det inte gick att skriva listor i bakgrunden. */
+  get refillFailed(): boolean {
+    return this.refill.failed && this.refill.missing() > 0;
+  }
+
+  retryRefill(): void {
+    this.tracker.log('list.fill.retry', {});
+    this.refill.retry();
   }
 
   /** Om listor på rätt nivå skrivs i bakgrunden just nu. */
@@ -231,6 +249,7 @@ export class HomeViewComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.gone = true;
     this.refilled?.unsubscribe();
+    this.refillFailures?.unsubscribe();
   }
 
   /** Öppnar panelen för en ny lista och rullar fram den. */
@@ -270,10 +289,10 @@ export class HomeViewComponent implements OnInit, OnDestroy {
           : entry.kind === 'listen'
             ? `Ljudlista med ${entry.words.length} ord. Tryck för att lyssna.`
             : `Listan ${entry.block.name}. Tryck för att köra.`,
-      // Hållen heter efter vad som kommer fram, inte efter vart fingret går:
-      // ett drag åt vänster drar fram nästa kort i bunten.
-      affirm: several ? 'Förra' : null,
-      deny: several ? 'Nästa' : null,
+      // Höger är framåt, som i varvet där höger är «sant»: ett drag åt höger
+      // tar fram nästa lista, åt vänster den förra.
+      affirm: several ? 'Nästa' : null,
+      deny: several ? 'Förra' : null,
       unsure: 'Ny lista',
       paging: true,
     };
@@ -293,9 +312,9 @@ export class HomeViewComponent implements OnInit, OnDestroy {
     const swiped = this.swiped;
     this.swiped = null;
     if (swiped === 'affirm') {
-      this.browse(-1);
-    } else if (swiped === 'deny') {
       this.browse(1);
+    } else if (swiped === 'deny') {
+      this.browse(-1);
     } else if (swiped === 'unsure') {
       this.pulledDown();
     }
@@ -362,6 +381,9 @@ export class HomeViewComponent implements OnInit, OnDestroy {
     return (
       byId(this.pickedId) ??
       byId(this.engine.activeBlockId) ??
+      // Annars den första listan som inte påbörjats, så att den som är ny
+      // börjar på «Lista 1» och inte på den sista. Är alla påbörjade, den senaste.
+      this.entries.find((entry) => entry.kind === 'list' && !this.isStarted(entry.block)) ??
       [...this.entries].reverse().find((entry) => entry.kind === 'list') ??
       null
     );
@@ -379,12 +401,23 @@ export class HomeViewComponent implements OnInit, OnDestroy {
       block,
       own: this.library.isOwn(block.id),
       mastered: this.engine.masteredCount(block.words),
-      started: block.words.some((pair) =>
-        (['en', 'sv'] as const).some(
-          (direction) => this.engine.stateFor({ pair, direction }) !== 'UNSEEN',
-        ),
-      ),
+      practiced: this.practicedCount(block),
+      started: this.isStarted(block),
     }));
+  }
+
+  /** Om något ord i listan har övats, åt något håll. */
+  private isStarted(block: WordBlock): boolean {
+    return block.words.some((pair) =>
+      (['en', 'sv'] as const).some((direction) => this.engine.stateFor({ pair, direction }) !== 'UNSEEN'),
+    );
+  }
+
+  /** Ord i listan som besvarats rätt minst en gång åt båda hållen, men inte sitter än. */
+  private practicedCount(block: WordBlock): number {
+    return block.words.filter((pair) =>
+      (['en', 'sv'] as const).every((direction) => this.engine.statFor({ pair, direction }).correct > 0),
+    ).length;
   }
 
   get card(): BlockCard | null {
@@ -420,6 +453,10 @@ export class HomeViewComponent implements OnInit, OnDestroy {
    */
   get blocks(): readonly WordBlock[] {
     return this.refill.shown();
+  }
+
+  percentPracticed(card: BlockCard): number {
+    return Math.round((card.practiced / card.block.words.length) * 100);
   }
 
   percent(card: BlockCard): number {

@@ -179,6 +179,18 @@ const LEAVE_MS = 260;
  * igenom, och därför det som får stå längst.
  */
 const VERDICT_CORRECT_MS = 900;
+
+/** Tangenterna kortet svarar på. */
+const KEYS = new Set(['ArrowRight', 'ArrowLeft', 'ArrowDown', 'Enter', ' ']);
+
+/** Bokstäver i ett ord som ryms på en rad i full storlek, och i mindre. */
+const LONG_WORD = 9;
+const LONGER_WORD = 14;
+
+/** Längden på det längsta ordet i en text. */
+function longestWord(text: string): number {
+  return Math.max(0, ...text.split(/\s+/).map((word) => word.length));
+}
 const VERDICT_WRONG_MS = 1800;
 const VERDICT_UNSURE_MS = 2200;
 
@@ -194,6 +206,7 @@ interface Verdict {
   styleUrl: 'swipe-view.component.scss',
   imports: [CdkDrag],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown)': 'onDocumentKey($event)' },
 })
 export class SwipeViewComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) card!: SwipeCard;
@@ -221,6 +234,7 @@ export class SwipeViewComponent implements OnChanges, OnDestroy {
 
   @ViewChild(CdkDrag) private drag?: CdkDrag;
   @ViewChild('face') private face?: ElementRef<HTMLElement>;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** `asking` för frågan, `revealed` när facit ligger uppe i återkalla. */
   phase: 'asking' | 'revealed' = 'asking';
@@ -415,6 +429,18 @@ export class SwipeViewComponent implements OnChanges, OnDestroy {
   }
 
   /** Det som står under ordet: påståendets översättning, eller facit. */
+  /**
+   * Om texten har ett ord som inte får plats på en rad i full storlek.
+   * «procrastinate» bröts förut mitt i, som «procrastinat-e».
+   */
+  isLong(text: string): boolean {
+    return longestWord(text) > LONG_WORD;
+  }
+
+  isLonger(text: string): boolean {
+    return longestWord(text) > LONGER_WORD;
+  }
+
   get shown(): string {
     if (this.card.kind === 'ask' || this.card.kind === 'choice') {
       return '';
@@ -548,6 +574,25 @@ export class SwipeViewComponent implements OnChanges, OnDestroy {
   }
 
   /** Tangentbordet: höger ja, vänster nej, ner vet ej, mellanslag visar facit. */
+  /**
+   * Piltangenterna även när kortet inte har fokus. Förut gjorde de ingenting
+   * på en dator förrän man klickat på kortet — och ett klick på kortet är ett
+   * tryck, som visar facit. Bara när inget annat har fokus: i ett textfält
+   * eller på en knapp någon annanstans är tangenterna deras.
+   */
+  onDocumentKey(event: KeyboardEvent): void {
+    const target = event.target;
+    const page = target === document.body || target === document.documentElement;
+    // En knapp i kortets egen rad får pilarna, men Enter och mellanslag trycker knappen.
+    const legend =
+      target instanceof HTMLButtonElement &&
+      this.host.nativeElement.contains(target) &&
+      event.key.startsWith('Arrow');
+    if ((page || legend) && KEYS.has(event.key)) {
+      this.onKey(event);
+    }
+  }
+
   onKey(event: KeyboardEvent): void {
     if (this.locked) {
       return;
@@ -736,10 +781,13 @@ export class SwipeViewComponent implements OnChanges, OnDestroy {
         : this.shown;
     const facit = `${this.prompt} = ${truth}`;
 
+    // Domen står kvar medan nästa kort redan ligger framme. Därför säger den
+    // rakt ut att den gäller kortet som just sveptes: en naken «katt = cat»
+    // under kortet «hund = dog» såg ut att höra till det.
     if (response === 'unsure') {
-      this.verdict = { tone: 'taught', text: facit };
+      this.verdict = { tone: 'taught', text: `Facit: ${facit}` };
     } else if (correct === false) {
-      this.verdict = { tone: 'wrong', text: `Nej — ${facit}` };
+      this.verdict = { tone: 'wrong', text: `Fel. Rätt är ${facit}` };
     } else {
       this.verdict = { tone: 'right', text: 'Rätt!' };
     }

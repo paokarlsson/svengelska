@@ -56,8 +56,28 @@ export class ListRefill {
     return this.filling;
   }
 
+  /**
+   * Om senaste försöket misslyckades och påfyllningen står still. Startsidan
+   * säger det då, i stället för att vänta tyst på en lista som aldrig kommer.
+   */
+  get failed(): boolean {
+    return this.stopped;
+  }
+
+  /** Försöker igen efter ett misslyckande. */
+  retry(): void {
+    this.stopped = false;
+    this.topUp();
+  }
+
   /** En ny lista har kommit till. Startsidan lyssnar och lägger fram den. */
   readonly added = new Subject<WordBlock>();
+
+  /**
+   * Påfyllningen misslyckades. Startsidan ritas bara om när något händer, och
+   * utan den här signalen stod «Jag skriver listor …» kvar för alltid.
+   */
+  readonly failures = new Subject<void>();
 
   /** Byggets listor som döljs just nu. */
   hidden(): WordBlock[] {
@@ -122,6 +142,7 @@ export class ListRefill {
         this.stopped = true;
         this.filling = false;
         this.tracker.log('list.fill.failed', { ms: Date.now() - began });
+        this.failures.next();
       });
   }
 

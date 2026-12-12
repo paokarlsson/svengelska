@@ -133,7 +133,17 @@
     font-weight: 800;
     line-height: 1.1;
     text-align: center;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+}
+
+/* Långa ord krymper i stället för att brytas mitt i. Unbounded är brett:
+   tio bokstäver är vad som ryms i full storlek. */
+.word--long {
+    font-size: calc(var(--card-size) * 0.078);
+}
+
+.word--longer {
+    font-size: calc(var(--card-size) * 0.064);
 }
 
 .equals {
@@ -150,7 +160,11 @@
     font-weight: 700;
     line-height: 1.15;
     text-align: center;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+}
+
+.translation--long {
+    font-size: calc(var(--card-size) * 0.07);
 }
 
 .hint {

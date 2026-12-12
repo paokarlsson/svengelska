@@ -32,25 +32,23 @@
             (completed)="onEndLanded()"
             (tapped)="onEndTap()">
             @if (summary; as round) {
-            <span class="face-label">Längsta svit i tempo</span>
+            <span class="face-label">Rätt direkt</span>
             <p class="face-hero">
-                <span class="face-number">{{round.longest}}</span>
-                @if (record) {
-                <span class="face-record">nytt rekord</span>
-                }
+                <span class="face-number">{{round.firstTry.hits}}</span>
+                <span class="face-record">av {{round.firstTry.answered}} kort</span>
             </p>
             <dl class="face-split">
                 <div>
-                    <dt>rätt av {{round.answered}}</dt>
-                    <dd>{{round.hits + round.slow}}</dd>
+                    <dt>ord i varvet</dt>
+                    <dd>{{round.words}}</dd>
                 </div>
                 <div>
-                    <dt>vet ej</dt>
-                    <dd>{{round.unsure}}</dd>
+                    <dt>{{record ? 'svit, rekord!' : 'längsta svit'}}</dt>
+                    <dd>{{round.longest}}</dd>
                 </div>
                 <div>
-                    <dt>fel</dt>
-                    <dd>{{round.misses}}</dd>
+                    <dt>ord sitter</dt>
+                    <dd>{{round.mastered}}</dd>
                 </div>
             </dl>
             } @else {
@@ -84,13 +82,14 @@
     @if (summary; as round) {
     <div class="after">
         @if (advancedText; as moved) {
-        <p class="note">Kommer tillbaka mer sällan nu: {{moved}}.</p>
-        } @else {
-        <p class="note">Inget håll flyttade fram den här gången — det kommer.</p>
+        <p class="note">Gick framåt: {{moved}}.</p>
         }
 
         @if (round.slow > 0) {
-        <p class="note">{{round.slow}} av de rätta var sega, och räknas inte i sviten.</p>
+        <p class="note">
+            {{round.slow}} rätta svar tog lite tid. Ett ord sitter först när du svarar rätt och
+            snabbt flera gånger.
+        </p>
         }
 
         @if (short) {
@@ -99,8 +98,6 @@
             dagens nya ord är slut.
         </p>
         }
-
-        <p class="note">{{round.mastered}} ord sitter åt båda hållen.</p>
     </div>
     }
 </section>

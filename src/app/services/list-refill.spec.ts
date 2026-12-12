@@ -162,4 +162,19 @@ describe('ListRefill', () => {
     await settle();
     expect(asked).toBe(4);
   });
+
+  it('säger att det misslyckades, och försöker igen på begäran', async () => {
+    adult();
+    withKey();
+    fail = true;
+    refill.topUp();
+    await settle();
+    expect(refill.failed).toBe(true);
+
+    fail = false;
+    refill.retry();
+    expect(refill.failed).toBe(false);
+    await settle();
+    expect(asked).toBe(4);
+  });
 });
