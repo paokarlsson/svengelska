@@ -137,18 +137,18 @@ const NAMES: Record<
   trueFalse: {
     affirm: { label: 'Sant', stamp: 'SANT' },
     deny: { label: 'Falskt', stamp: 'FALSKT' },
-    unsure: { label: 'Vet ej', stamp: 'VET EJ' },
+    unsure: { label: 'Vet inte', stamp: 'VET INTE' },
   },
   recall: {
     affirm: { label: 'Jag kunde det', stamp: 'KUNDE' },
     deny: { label: 'Jag kunde inte', stamp: 'KUNDE INTE' },
-    unsure: { label: 'Vet ej', stamp: 'VET EJ' },
+    unsure: { label: 'Vet inte', stamp: 'VET INTE' },
   },
   // Om en själv finns inget att inte veta. Det tredje svaret är att slippa.
   ask: {
     affirm: { label: 'Sant', stamp: 'SANT' },
     deny: { label: 'Falskt', stamp: 'FALSKT' },
-    unsure: { label: 'Hoppa över', stamp: 'HOPPA ÖVER' },
+    unsure: { label: 'Vet inte', stamp: 'VET INTE' },
   },
 };
 
