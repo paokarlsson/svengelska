@@ -1,61 +1,81 @@
 Lista;Engelska;Svenska;Felsvar_engelska;Felsvar_svenska
-Familj;mother;mamma;father, sister, grandmother;pappa, syster, mormor
-Familj;father;pappa;mother, brother, grandfather;mamma, bror, farfar
-Familj;sister;syster;brother, cousin, mother;bror, kusin, mamma
-Familj;brother;bror;sister, cousin, father;syster, kusin, pappa
-Familj;grandmother;mormor;grandfather, aunt, mother;morfar, moster, mamma
-Familj;grandfather;morfar;grandmother, uncle, father;mormor, morbror, pappa
-Familj;aunt;moster;uncle, cousin, grandmother;morbror, kusin, mormor
-Familj;uncle;morbror;aunt, cousin, grandfather;moster, kusin, morfar
-Familj;cousin;kusin;sister, aunt, baby;syster, moster, bebis
-Familj;baby;bebis;cousin, sister, child;kusin, syster, barn
-Skolan;teacher;lärare;friend, classroom, student;vän, klassrum, elev
-Skolan;classroom;klassrum;teacher, desk, break;lärare, bänk, rast
-Skolan;pencil;penna;ruler, eraser, book;linjal, suddgummi, bok
-Skolan;book;bok;pencil, homework, desk;penna, läxa, bänk
-Skolan;ruler;linjal;pencil, eraser, desk;penna, suddgummi, bänk
-Skolan;eraser;suddgummi;ruler, pencil, book;linjal, penna, bok
-Skolan;desk;skrivbord;classroom, chair, book;klassrum, stol, bok
-Skolan;break;rast;homework, classroom, friend;läxa, klassrum, vän
-Skolan;homework;läxa;break, book, teacher;rast, bok, lärare
-Skolan;friend;vän;teacher, cousin, classroom;lärare, kusin, klassrum
-Djur;dog;hund;cat, cow, mouse;katt, ko, mus
-Djur;cat;katt;dog, rabbit, mouse;hund, kanin, mus
-Djur;horse;häst;cow, sheep, dog;ko, får, hund
-Djur;rabbit;kanin;mouse, cat, sheep;mus, katt, får
-Djur;bird;fågel;fish, spider, mouse;fisk, spindel, mus
-Djur;fish;fisk;bird, sheep, cow;fågel, får, ko
-Djur;cow;ko;horse, sheep, dog;häst, får, hund
-Djur;sheep;får;cow, horse, rabbit;ko, häst, kanin
-Djur;spider;spindel;bird, mouse, fish;fågel, mus, fisk
-Djur;mouse;mus;rabbit, cat, spider;kanin, katt, spindel
-Mat;apple;äpple;banana, bread, potato;banan, bröd, potatis
-Mat;bread;bröd;cheese, rice, apple;ost, ris, äpple
-Mat;milk;mjölk;water, egg, cheese;vatten, ägg, ost
-Mat;cheese;ost;bread, milk, egg;bröd, mjölk, ägg
-Mat;egg;ägg;milk, cheese, chicken;mjölk, ost, kyckling
-Mat;water;vatten;milk, rice, bread;mjölk, ris, bröd
-Mat;banana;banan;apple, potato, rice;äpple, potatis, ris
-Mat;potato;potatis;rice, banana, bread;ris, banan, bröd
-Mat;rice;ris;potato, water, bread;potatis, vatten, bröd
-Mat;chicken;kyckling;egg, cheese, milk;ägg, ost, mjölk
-Kroppen;head;huvud;hand, hair, ear;hand, hår, öra
-Kroppen;arm;arm;leg, hand, foot;ben, hand, fot
-Kroppen;leg;ben;arm, foot, hand;arm, fot, hand
-Kroppen;hand;hand;arm, foot, leg;arm, fot, ben
-Kroppen;foot;fot;hand, leg, arm;hand, ben, arm
-Kroppen;eye;öga;ear, nose, mouth;öra, näsa, mun
-Kroppen;ear;öra;eye, nose, mouth;öga, näsa, mun
-Kroppen;nose;näsa;mouth, ear, eye;mun, öra, öga
-Kroppen;mouth;mun;nose, ear, eye;näsa, öra, öga
-Kroppen;hair;hår;head, ear, eye;huvud, öra, öga
-Väder;sunny;soligt;warm, cloudy, summer;varmt, molnigt, sommar
-Väder;rainy;regnigt;cloudy, windy, cold;molnigt, blåsigt, kallt
-Väder;cloudy;molnigt;rainy, windy, cold;regnigt, blåsigt, kallt
-Väder;windy;blåsigt;rainy, cloudy, snowy;regnigt, molnigt, snöigt
-Väder;snowy;snöigt;cold, winter, windy;kallt, vinter, blåsigt
-Väder;warm;varmt;sunny, summer, cold;soligt, sommar, kallt
-Väder;cold;kallt;snowy, winter, warm;snöigt, vinter, varmt
-Väder;spring;vår;summer, warm, sunny;sommar, varmt, soligt
-Väder;summer;sommar;spring, warm, sunny;vår, varmt, soligt
-Väder;winter;vinter;snowy, cold, autumn;snöigt, kallt, höst
+Vardag;key;nyckel;door, lock, bag;dörr, lås, väska
+Vardag;to wait;att vänta;to walk, to want, to wake;att gå, att vilja, att vakna
+Vardag;tomorrow;i morgon;yesterday, today, tonight;i går, i dag, i kväll
+Vardag;to buy;att köpa;to sell, to pay, to borrow;att sälja, att betala, att låna
+Vardag;shop;affär;market, office, school;torg, kontor, skola
+Vardag;weekend;helg;week, holiday, evening;vecka, semester, kväll
+Vardag;busy;upptagen;tired, free, late;trött, ledig, sen
+Vardag;to forget;att glömma;to remember, to lose, to find;att komma ihåg, att tappa, att hitta
+Vardag;clock;klocka;calendar, phone, lamp;kalender, telefon, lampa
+Vardag;early;tidigt;late, often, soon;sent, ofta, snart
+Mat och dryck;bread;bröd;butter, cake, flour;smör, tårta, mjöl
+Mat och dryck;cheese;ost;milk, cream, yoghurt;mjölk, grädde, yoghurt
+Mat och dryck;egg;ägg;fish, onion, apple;fisk, lök, äpple
+Mat och dryck;potato;potatis;carrot, onion, tomato;morot, lök, tomat
+Mat och dryck;to cook;att laga mat;to bake, to eat, to wash up;att baka, att äta, att diska
+Mat och dryck;breakfast;frukost;lunch, dinner, dessert;lunch, middag, efterrätt
+Mat och dryck;knife;kniv;fork, spoon, plate;gaffel, sked, tallrik
+Mat och dryck;hungry;hungrig;thirsty, full, sick;törstig, mätt, sjuk
+Mat och dryck;sweet;söt;sour, salty, bitter;sur, salt, besk
+Mat och dryck;recipe;recept;menu, bill, kitchen;meny, nota, kök
+Resor;ticket;biljett;passport, seat, receipt;pass, plats, kvitto
+Resor;train;tåg;bus, plane, boat;buss, flygplan, båt
+Resor;suitcase;resväska;backpack, wallet, umbrella;ryggsäck, plånbok, paraply
+Resor;to arrive;att komma fram;to leave, to stay, to travel;att åka, att stanna, att resa
+Resor;airport;flygplats;station, harbour, hotel;station, hamn, hotell
+Resor;map;karta;compass, sign, guidebook;kompass, skylt, guidebok
+Resor;abroad;utomlands;at home, nearby, downtown;hemma, i närheten, i centrum
+Resor;left;vänster;right, straight ahead, back;höger, rakt fram, bakåt
+Resor;beach;strand;forest, mountain, island;skog, berg, ö
+Resor;to book;att boka;to cancel, to pack, to pay;att avboka, att packa, att betala
+Natur och väder;weather;väder;season, sky, wind;årstid, himmel, vind
+Natur och väder;rain;regn;snow, sun, fog;snö, sol, dimma
+Natur och väder;tree;träd;flower, bush, grass;blomma, buske, gräs
+Natur och väder;bird;fågel;fish, bee, butterfly;fisk, bi, fjäril
+Natur och väder;lake;sjö;sea, river, pond;hav, flod, damm
+Natur och väder;cold;kall;warm, wet, windy;varm, blöt, blåsig
+Natur och väder;forest;skog;field, meadow, hill;åker, äng, kulle
+Natur och väder;spring;vår;summer, autumn, winter;sommar, höst, vinter
+Natur och väder;star;stjärna;moon, sun, cloud;måne, sol, moln
+Natur och väder;leaf;löv;root, branch, seed;rot, gren, frö
+Hem och familj;kitchen;kök;bedroom, bathroom, hall;sovrum, badrum, hall
+Hem och familj;grandchild;barnbarn;cousin, nephew, neighbour;kusin, brorson, granne
+Hem och familj;neighbour;granne;friend, guest, relative;vän, gäst, släkting
+Hem och familj;to clean;att städa;to cook, to paint, to sleep;att laga mat, att måla, att sova
+Hem och familj;window;fönster;door, wall, roof;dörr, vägg, tak
+Hem och familj;garden;trädgård;basement, balcony, yard;källare, balkong, gård
+Hem och familj;daughter;dotter;wife, sister, mother;fru, syster, mamma
+Hem och familj;wedding;bröllop;birthday, funeral, party;födelsedag, begravning, fest
+Hem och familj;chair;stol;table, sofa, bed;bord, soffa, säng
+Hem och familj;to visit;att hälsa på;to invite, to call, to leave;att bjuda in, att ringa, att gå
+Fritid;to read;att läsa;to write, to listen, to draw;att skriva, att lyssna, att rita
+Fritid;song;sång;dance, poem, picture;dans, dikt, bild
+Fritid;game;spel;toy, puzzle, ball;leksak, pussel, boll
+Fritid;to swim;att simma;to run, to ski, to dive;att springa, att åka skidor, att dyka
+Fritid;library;bibliotek;bookshop, museum, cinema;bokhandel, museum, bio
+Fritid;holiday;semester;weekend, birthday, hobby;helg, födelsedag, hobby
+Fritid;to paint;att måla;to draw, to build, to sew;att rita, att bygga, att sy
+Fritid;team;lag;club, match, coach;klubb, match, tränare
+Fritid;fishing;fiske;hunting, sailing, hiking;jakt, segling, vandring
+Fritid;chess;schack;cards, dice, puzzle;kort, tärningar, pussel
+Hälsa och kropp;head;huvud;hand, neck, back;hand, nacke, rygg
+Hälsa och kropp;tooth;tand;tongue, lip, nail;tunga, läpp, nagel
+Hälsa och kropp;doctor;läkare;nurse, dentist, teacher;sjuksköterska, tandläkare, lärare
+Hälsa och kropp;to sleep;att sova;to rest, to wake up, to dream;att vila, att vakna, att drömma
+Hälsa och kropp;healthy;frisk;sick, tired, strong;sjuk, trött, stark
+Hälsa och kropp;knee;knä;elbow, ankle, shoulder;armbåge, fotled, axel
+Hälsa och kropp;medicine;medicin;pill, cream, plaster;tablett, kräm, plåster
+Hälsa och kropp;headache;huvudvärk;toothache, backache, stomach ache;tandvärk, ryggvärk, magont
+Hälsa och kropp;to walk;att gå;to run, to jump, to stand;att springa, att hoppa, att stå
+Hälsa och kropp;heart;hjärta;lung, stomach, brain;lunga, mage, hjärna
+Känslor;happy;glad;sad, angry, worried;ledsen, arg, orolig
+Känslor;tired;trött;bored, hungry, lazy;uttråkad, hungrig, lat
+Känslor;friend;vän;enemy, neighbour, stranger;fiende, granne, främling
+Känslor;kind;snäll;rude, strict, shy;oförskämd, sträng, blyg
+Känslor;afraid;rädd;brave, calm, sleepy;modig, lugn, sömnig
+Känslor;to laugh;att skratta;to cry, to smile, to shout;att gråta, att le, att skrika
+Känslor;surprised;förvånad;worried, pleased, bored;orolig, nöjd, uttråkad
+Känslor;to help;att hjälpa;to ask, to thank, to need;att fråga, att tacka, att behöva
+Känslor;funny;rolig;boring, strange, serious;tråkig, konstig, allvarlig
+Känslor;proud;stolt;ashamed, jealous, grateful;skamsen, avundsjuk, tacksam

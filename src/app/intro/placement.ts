@@ -11,7 +11,7 @@
  * först och små sist (`MOVES`). Eftersom två svar med samma hopp tar ut
  * varandra hamnar «rätt, fel» och «fel, rätt» på samma ställe, och vägarna
  * möts. Ett träd med åtta frågor och två utfall vore 511 noder och 256 slut;
- * rutnätet har 75 noder och 14 slutpositioner (`latticeNodes()`), och varje
+ * rutnätet har 81 noder och 16 slutpositioner (`latticeNodes()`), och varje
  * nod går att läsa och pröva.
  *
  * Orden väljs ur `BANK`: tio per steg i stället för två. Vilket ord som visas
@@ -203,8 +203,14 @@ export const PSEUDO: readonly { en: string; shown: string }[] = [
  */
 export const MOVES: readonly number[] = [2, 1.5, 1, 1, 0.5, 0.5, 0.5, 0.5];
 
-/** Var testet börjar. Mitt på skalan: appen vet inget om den som övar. */
-export const START = TOP_LEVEL / 2;
+/**
+ * Var testet börjar: på steg 1, vardagsorden. Förut började det mitt på
+ * skalan, och första kortet kunde bli «to sue» eller «thorough» — gymnasieord
+ * för en tioåring, eller för en pensionär som inte läst engelska på femtio år.
+ * Ett första kort man klarar lär ut hur korten fungerar. Hoppen är stora i
+ * början, så den som kan mycket når toppen ändå: rätt på allt ger 1,5 + 7,5.
+ */
+export const START = 1.5;
 
 /**
  * Efter så många riktiga ord kommer ett påhittat. Tomt: testet visar bara

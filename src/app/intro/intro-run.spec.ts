@@ -38,7 +38,7 @@ describe('IntroRun', () => {
   it('börjar med temana, och bara dem', () => {
     const card = new IntroRun(seeded(1)).next()!;
     expect(card.kind).toBe('pick');
-    expect(card.kind === 'pick' && card.options).toHaveLength(10);
+    expect(card.kind === 'pick' && card.options).toHaveLength(12);
   });
 
   it('frågar inget om vem man är', () => {
@@ -60,7 +60,7 @@ describe('IntroRun', () => {
     const run = new IntroRun(seeded(1));
     run.choose(['travel', 'nonsense', 'animals']);
     play(run, honest(3));
-    expect(run.profile().interests).toEqual(['djur och natur', 'resor']);
+    expect(run.profile().interests).toEqual(['djur, natur och friluftsliv', 'resor och semester']);
   });
 
   it('godtar att inget tema väljs', () => {

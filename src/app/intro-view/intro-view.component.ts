@@ -1,5 +1,5 @@
 /**
- * Startrundan på skärmen: tio teman att välja bland, sedan tio svep.
+ * Startrundan på skärmen: tolv teman att välja bland, sedan åtta svep.
  *
  * Vyn äger ingenting utom kortet som ligger framme och vilka teman som är
  * intryckta. Vilka kort som kommer och vad ett svar betyder avgör `IntroRun`;
