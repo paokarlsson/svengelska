@@ -48,13 +48,11 @@ import { HookStore } from '../services/hook-store';
 import { ListRefill } from '../services/list-refill';
 import { Subscription } from 'rxjs';
 import { tooEasy } from '../intro/skill';
-import { Break } from '../intro/breaks';
 import { LogStats, Tracker } from '../services/tracker';
 import { MAX_NEW_PER_DAY } from '../services/progress-store';
 import {
   ChoiceCard,
   SwipeAnswer,
-  SwipeCard,
   SwipeViewComponent,
 } from '../swipe-view/swipe-view.component';
 import { TrainingEngine } from '../training/training-engine';
@@ -140,16 +138,6 @@ export class HomeViewComponent implements OnInit, OnDestroy {
   makerOpen = false;
   /** Sant medan appen väntar på en lista. */
   writing = false;
-  /**
-   * Avbrottet som ligger framme medan en lista skrivs, eller `null`.
-   *
-   * Väntan är femton, tjugo sekunder. Loggen visade dem gå åt till tre tryck
-   * på en grå «Välj åt mig» — knappen var avstängd för att listan redan
-   * skrevs, men det syntes inte. Nu ligger ett avbrott på bordet i stället,
-   * och svaret byggs vidare på i nästa lista.
-   */
-  waitCard: SwipeCard | null = null;
-  private waitItem: Break | null = null;
   /** Varför det inte blev någon lista, eller `null`. */
   writeError: string | null = null;
   /** Sant när sidan lämnats. Då startar en färdig lista inget varv. */
@@ -615,30 +603,6 @@ export class HomeViewComponent implements OnInit, OnDestroy {
     return this.profiles.hasProfile;
   }
 
-  /** Svaret på ett avbrott medan listan skrivs. */
-  onWaitAnswer(answer: SwipeAnswer): void {
-    if (this.waitItem === null) {
-      return;
-    }
-    const note = this.breaks.answer(this.waitItem, answer.response);
-    this.tracker.log('break', { ...this.waitItem, as: note?.answer ?? null, waiting: true });
-  }
-
-  /** Avbrottet har lämnat bordet. Skrivs listan fortfarande kommer ett till. */
-  onWaitLanded(): void {
-    if (this.writing) {
-      this.nextWaitCard();
-    }
-  }
-
-  private nextWaitCard(): void {
-    this.waitItem = this.breaks.peek();
-    this.waitCard =
-      this.waitItem === null
-        ? null
-        : { kind: 'ask', text: this.waitItem.text, why: true };
-  }
-
   /** Låter appen välja temat, efter det startrundan sa. */
   surprise(): Promise<void> {
     return this.write('');
@@ -668,7 +632,6 @@ export class HomeViewComponent implements OnInit, OnDestroy {
     // Panelen stängs: väntan syns på bordet, där kortet brukar ligga, och
     // panelens knappar har inget att göra förrän listan finns.
     this.makerOpen = false;
-    this.nextWaitCard();
     window.scrollTo?.({ top: 0, behavior: 'smooth' });
     const began = Date.now();
     // Önskemålet loggas — det är vad någon bad om, och det behövs för att
@@ -709,8 +672,6 @@ export class HomeViewComponent implements OnInit, OnDestroy {
       });
     } finally {
       this.writing = false;
-      this.waitCard = null;
-      this.waitItem = null;
       this.refill.topUp();
       // Ett `await` ligger emellan, så Angular har redan kört sin kontroll.
       this.changes.markForCheck();

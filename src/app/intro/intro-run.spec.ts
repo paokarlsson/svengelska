@@ -46,7 +46,7 @@ describe('IntroRun', () => {
     run.choose(['music']);
     const seen = play(run, honest(4));
     expect(seen.every((card) => card.kind === 'probe')).toBe(true);
-    expect(seen).toHaveLength(10);
+    expect(seen).toHaveLength(8);
   });
 
   it('svarar inte på ett ordsvep innan temana valts', () => {
@@ -79,7 +79,7 @@ describe('IntroRun', () => {
     expect(Math.abs(profile.level! - 5)).toBeLessThanOrEqual(1);
     expect(profile.range![0]).toBeLessThanOrEqual(profile.level!);
     expect(profile.range![1]).toBeGreaterThanOrEqual(profile.level!);
-    expect(profile.probed).toHaveLength(10);
+    expect(profile.probed).toHaveLength(8);
     expect(profile.age).toBeNull();
   });
 

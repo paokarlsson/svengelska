@@ -6,7 +6,7 @@
  * 1. **Kategorierna.** Tio teman att trycka i (`CATEGORIES`). Det är vad listorna
  *    skrivs om, och det enda appen frågar. Resten lär den sig av vilka listor
  *    som väljs och vilka ord som sitter.
- * 2. **Nivåtestet.** Tio svep: åtta riktiga ord och två påhittade, i ett rutnät
+ * 2. **Nivåtestet.** Åtta svep, bara riktiga ord, i ett rutnät
  *    där grenarna växer ihop. Se `placement.ts`.
  *
  * Här fanns förut påståenden om intressen, ålder och skäl, avbrott och

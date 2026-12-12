@@ -8,10 +8,7 @@
 
     @if (writing) {
     <p class="waiting" role="status">Jag skriver en lista åt dig …</p>
-    @if (waitCard; as wait) {
-    <app-swipe-view [card]="wait" (answered)="onWaitAnswer($event)" (completed)="onWaitLanded()" />
     <p class="tagline">Varvet börjar när listan är klar.</p>
-    }
     } @else if (listening; as words) {
     <!-- En ljudlista: ord som håller på att sätta sig, upplästa. Var femte kort. -->
     <app-swipe-view
