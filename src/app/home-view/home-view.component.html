@@ -58,11 +58,16 @@
             <div class="face-stats">
                 <span>{{current.block.words.length}} ord</span>
                 <span>
-                    @if (current.started) { {{current.mastered}} sitter } @else { inte påbörjad }
+                    @if (current.started) {
+                    {{current.practiced}} rätt åt båda hållen · {{current.mastered}} sitter
+                    } @else { inte påbörjad }
                 </span>
             </div>
+            <!-- Två fyllnader: ljus för ord som svarats rätt, mörk för ord som sitter.
+                 Annars står mätaren still på noll efter ett bra första varv. -->
             <span class="face-bar" aria-hidden="true">
-                <span class="face-bar-fill" [style.width.%]="percent(current)"></span>
+                <span class="face-bar-fill face-bar-fill--practiced" [style.width.%]="percentPracticed(current)"></span>
+                <span class="face-bar-fill face-bar-fill--mastered" [style.width.%]="percent(current)"></span>
             </span>
         </div>
     </app-swipe-view>
@@ -96,6 +101,11 @@
         Appen ser till att det alltid finns listor du inte börjat på, på din nivå. Den
         första är klar om en stund.
     </p>
+    } @else if (refillFailed) {
+    <div class="too-easy" role="alert">
+        <p>Det gick inte att skriva en lista just nu. Kontrollera uppkopplingen och försök igen.</p>
+        <button type="button" class="ui-btn ui-btn--secondary" (click)="retryRefill()">Försök igen</button>
+    </div>
     } @else {
     <p class="tagline">Här finns ingen lista än.</p>
     }

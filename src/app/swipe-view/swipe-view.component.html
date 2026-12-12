@@ -66,14 +66,15 @@
                     <span class="ui-visually-hidden">Ett ord på engelska, uppläst. Tryck för att höra det igen.</span>
                 </p>
                 } @else {
-                <p class="word" [class.word--sentence]="asking">{{prompt}}</p>
+                <p class="word" [class.word--sentence]="asking" [class.word--long]="!asking && isLong(prompt)"
+                    [class.word--longer]="!asking && isLonger(prompt)">{{prompt}}</p>
                 }
 
                 @if (asking) {
                 <!-- Ett påstående om en själv: ingen översättning, inget facit. -->
                 } @else if (showsAnswer) {
                 <p class="equals" aria-hidden="true">=</p>
-                <p class="translation">{{shown}}</p>
+                <p class="translation" [class.translation--long]="isLonger(shown)">{{shown}}</p>
                 } @else {
                 <p class="hint">Tänk på översättningen — tryck sedan på kortet</p>
                 }

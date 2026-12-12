@@ -7,14 +7,14 @@
  * se. Att slå ihop dem till en rad vore att visa medelvärdet av två färdigheter
  * och kalla det en.
  *
- * Fyra toner och inte tre. `taught` — «inte lärt» — är hållet som fått «vet ej»
+ * Fyra toner och inte tre. `taught` — «okänt» — är hållet som fått «vet ej»
  * oftare än det fått fel, och det är skillnaden mellan ett ord som lärts in fel
  * och ett som aldrig lärts in. Åtgärden skiljer sig, och kartan är stället där
  * en människa kan se vilken som behövs.
  */
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output, inject } from '@angular/core';
 import { TrainingEngine } from '../training/training-engine';
-import { Mastery, StepStat, masteryIn } from '../training/word-state';
+import { Mastery, StepStat, isCorrect, masteryIn } from '../training/word-state';
 import { Direction, DirectedWord, WordBlock, WordPair } from '../words/word-catalog';
 
 type Tone = 'unseen' | 'weak' | 'learning' | 'mastered' | 'taught';
@@ -36,10 +36,10 @@ interface Group {
 
 const TONE_LABEL: Record<Tone, string> = {
   unseen: 'ny',
-  weak: 'svag',
-  learning: 'övar',
+  weak: 'öva mer',
+  learning: 'på gång',
   mastered: 'sitter',
-  taught: 'inte lärt',
+  taught: 'okänt',
 };
 
 const DIRECTION_LABEL: Record<Direction, string> = {
@@ -108,6 +108,12 @@ function toneFor(stat: StepStat): Tone {
   const mastery: Mastery = masteryIn(stat);
   if (mastery !== 'mastered' && unsure > missed && unsure > 0) {
     return 'taught';
+  }
+  // Ett håll som just svarats rätt är på gång, även om domen ännu inte har
+  // nog med svar att gå på. Annars står det «öva mer» på allt efter ett bra
+  // första varv.
+  if (mastery === 'weak' && stat.recent.length > 0 && isCorrect(stat.recent[stat.recent.length - 1])) {
+    return 'learning';
   }
   return mastery;
 }

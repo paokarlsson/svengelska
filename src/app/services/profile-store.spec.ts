@@ -15,6 +15,7 @@ function summary(more: Partial<RoundSummary> = {}): RoundSummary {
     mastered: 0,
     longest: 8,
     fresh: { answered: 18, hits: 17 },
+    firstTry: { answered: 20, hits: 17 },
     probes: [],
     ...more,
   };

@@ -61,6 +61,12 @@ export interface RoundSummary {
    */
   fresh: { answered: number; hits: number };
   /**
+   * Varvets kort på första försöket: hur många som besvarades, och hur många
+   * av dem som var rätt. Omförsöken räknas inte, så att «rätt av» står mot
+   * varvets längd och inte mot en siffra som växer med felen.
+   */
+  firstTry: { answered: number; hits: number };
+  /**
    * Provorden: steget de kom från och om första försöket från engelska satt i
    * tempo. Räknas inte in i `fresh`, eftersom de inte ligger på listans nivå.
    * Se `probeWords()` i `intro/placement.ts`.
@@ -104,6 +110,9 @@ export class TrainingSession {
   /** Håll som aldrig setts förut och ännu inte besvarats i varvet. */
   private readonly unseen = new Set<string>();
   private readonly freshTally = { answered: 0, hits: 0 };
+  private readonly firstTally = { answered: 0, hits: 0 };
+  /** Kort som besvarats minst en gång i varvet. */
+  private readonly tried = new Set<string>();
   /** Provordens steg, efter ordets nyckel. */
   private readonly probeSteps = new Map<string, number>();
   private readonly probeNotes: ProbeNote[] = [];
@@ -291,6 +300,13 @@ export class TrainingSession {
       pair: task.statement.pair,
       direction: task.statement.direction,
     };
+    if (!this.tried.has(keyOf(word))) {
+      this.tried.add(keyOf(word));
+      this.firstTally.answered++;
+      if (isCorrect(outcome)) {
+        this.firstTally.hits++;
+      }
+    }
     // Bara första försöket. Andra chansen kommer efter att facit visats.
     if (this.unseen.delete(keyOf(word))) {
       const step = this.probeSteps.get(pairKey(word.pair));
@@ -353,6 +369,7 @@ export class TrainingSession {
       mastered: this.engine.masteredCount(this.catalog),
       longest: this.longestRun,
       fresh: { ...this.freshTally },
+      firstTry: { ...this.firstTally },
       probes: [...this.probeNotes],
     };
   }
