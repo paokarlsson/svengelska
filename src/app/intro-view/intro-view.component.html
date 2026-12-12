@@ -1,8 +1,8 @@
 <section class="intro">
     <header class="bar">
-        <!-- Bara medan korten pågår. På sista kortet finns inget kvar att hoppa
-             över: profilen är sparad, och det enda hållet är vidare. -->
-        @if (result === null) {
+        <!-- Bara medan testet pågår. Välkomstkortet och temana har var sin väg
+             förbi, och på sista kortet är profilen redan sparad. -->
+        @if (testing) {
         <button type="button" class="ui-btn ui-btn--quiet" (click)="skipped.emit()">
             Hoppa över
         </button>
@@ -13,13 +13,37 @@
         <span aria-hidden="true"></span>
     </header>
 
+    @if (!welcome) {
     <div class="meter" role="progressbar" [attr.aria-valuenow]="progress" aria-valuemin="0"
         aria-valuemax="100" aria-label="Hur långt du kommit">
         <span class="meter-fill" [style.width.%]="progress"></span>
     </div>
+    }
 
     <div class="stage">
-        @if (options.length > 0) {
+        @if (welcome) {
+        <app-swipe-view
+            [card]="welcomeCard"
+            (answered)="onWelcomeSwipe($event)"
+            (completed)="onWelcomeLanded()"
+            (tapped)="begin()">
+            <span class="face-label">Så funkar det</span>
+            <h2 class="face-title">Svengelska</h2>
+            <p class="face-text">Öva engelska glosor genom att svepa korten.</p>
+            <ul class="how">
+                <li><span aria-hidden="true">→</span> Sant</li>
+                <li><span aria-hidden="true">←</span> Falskt</li>
+                <li><span aria-hidden="true">↓</span> Vet inte</li>
+            </ul>
+            <p class="face-small">
+                Först väljer du teman och svarar på åtta ord. Sedan gör appen listor på din nivå.
+            </p>
+            <p class="face-small">
+                Har du egna glosor, från skolan, en kurs eller en resa? Klistra in dem under
+                <strong>Ny lista</strong>, så blir de en egen lista.
+            </p>
+        </app-swipe-view>
+        } @else if (options.length > 0) {
         <div class="pick">
             <p class="pick-lead">Tryck på det du vill att orden ska handla om. Välj så många du vill.</p>
             <ul class="cats">
@@ -33,7 +57,7 @@
                 }
             </ul>
             <button type="button" class="ui-btn ui-btn--primary pick-go" (click)="choose()">
-                {{picked.size === 0 ? 'Hoppa över' : 'Vidare'}}
+                {{picked.size === 0 ? 'Vet inte' : 'Vidare'}}
             </button>
         </div>
         } @else if (result; as profile) {

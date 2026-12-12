@@ -1,354 +1,486 @@
 [
   {
-    "id": "familj",
-    "name": "Familj",
+    "id": "vardag",
+    "name": "Vardag",
     "words": [
       {
-        "en": "mother",
-        "sv": "mamma",
+        "en": "key",
+        "sv": "nyckel",
         "distractorsEn": [
-          "father",
-          "sister",
-          "grandmother"
+          "door",
+          "lock",
+          "bag"
         ],
         "distractorsSv": [
-          "pappa",
-          "syster",
-          "mormor"
+          "dörr",
+          "lås",
+          "väska"
         ]
       },
       {
-        "en": "father",
-        "sv": "pappa",
+        "en": "to wait",
+        "sv": "att vänta",
         "distractorsEn": [
-          "mother",
-          "brother",
-          "grandfather"
+          "to walk",
+          "to want",
+          "to wake"
         ],
         "distractorsSv": [
-          "mamma",
-          "bror",
-          "farfar"
+          "att gå",
+          "att vilja",
+          "att vakna"
         ]
       },
       {
-        "en": "sister",
-        "sv": "syster",
+        "en": "tomorrow",
+        "sv": "i morgon",
         "distractorsEn": [
-          "brother",
-          "cousin",
-          "mother"
+          "yesterday",
+          "today",
+          "tonight"
         ],
         "distractorsSv": [
-          "bror",
-          "kusin",
-          "mamma"
+          "i går",
+          "i dag",
+          "i kväll"
         ]
       },
       {
-        "en": "brother",
-        "sv": "bror",
+        "en": "to buy",
+        "sv": "att köpa",
         "distractorsEn": [
-          "sister",
-          "cousin",
-          "father"
+          "to sell",
+          "to pay",
+          "to borrow"
         ],
         "distractorsSv": [
-          "syster",
-          "kusin",
-          "pappa"
+          "att sälja",
+          "att betala",
+          "att låna"
         ]
       },
       {
-        "en": "grandmother",
-        "sv": "mormor",
+        "en": "shop",
+        "sv": "affär",
         "distractorsEn": [
-          "grandfather",
-          "aunt",
-          "mother"
+          "market",
+          "office",
+          "school"
         ],
         "distractorsSv": [
-          "morfar",
-          "moster",
-          "mamma"
+          "torg",
+          "kontor",
+          "skola"
         ]
       },
       {
-        "en": "grandfather",
-        "sv": "morfar",
+        "en": "weekend",
+        "sv": "helg",
         "distractorsEn": [
-          "grandmother",
-          "uncle",
-          "father"
+          "week",
+          "holiday",
+          "evening"
         ],
         "distractorsSv": [
-          "mormor",
-          "morbror",
-          "pappa"
+          "vecka",
+          "semester",
+          "kväll"
         ]
       },
       {
-        "en": "aunt",
-        "sv": "moster",
+        "en": "busy",
+        "sv": "upptagen",
         "distractorsEn": [
-          "uncle",
-          "cousin",
-          "grandmother"
+          "tired",
+          "free",
+          "late"
         ],
         "distractorsSv": [
-          "morbror",
-          "kusin",
-          "mormor"
+          "trött",
+          "ledig",
+          "sen"
         ]
       },
       {
-        "en": "uncle",
-        "sv": "morbror",
+        "en": "to forget",
+        "sv": "att glömma",
         "distractorsEn": [
-          "aunt",
-          "cousin",
-          "grandfather"
+          "to remember",
+          "to lose",
+          "to find"
         ],
         "distractorsSv": [
-          "moster",
-          "kusin",
-          "morfar"
+          "att komma ihåg",
+          "att tappa",
+          "att hitta"
         ]
       },
       {
-        "en": "cousin",
-        "sv": "kusin",
+        "en": "clock",
+        "sv": "klocka",
         "distractorsEn": [
-          "sister",
-          "aunt",
-          "baby"
+          "calendar",
+          "phone",
+          "lamp"
         ],
         "distractorsSv": [
-          "syster",
-          "moster",
-          "bebis"
+          "kalender",
+          "telefon",
+          "lampa"
         ]
       },
       {
-        "en": "baby",
-        "sv": "bebis",
+        "en": "early",
+        "sv": "tidigt",
         "distractorsEn": [
-          "cousin",
-          "sister",
-          "child"
+          "late",
+          "often",
+          "soon"
         ],
         "distractorsSv": [
-          "kusin",
-          "syster",
-          "barn"
+          "sent",
+          "ofta",
+          "snart"
         ]
       }
     ]
   },
   {
-    "id": "skolan",
-    "name": "Skolan",
+    "id": "mat-och-dryck",
+    "name": "Mat och dryck",
     "words": [
       {
-        "en": "teacher",
-        "sv": "lärare",
+        "en": "bread",
+        "sv": "bröd",
         "distractorsEn": [
-          "friend",
-          "classroom",
-          "student"
+          "butter",
+          "cake",
+          "flour"
         ],
         "distractorsSv": [
-          "vän",
-          "klassrum",
-          "elev"
+          "smör",
+          "tårta",
+          "mjöl"
         ]
       },
       {
-        "en": "classroom",
-        "sv": "klassrum",
+        "en": "cheese",
+        "sv": "ost",
         "distractorsEn": [
-          "teacher",
-          "desk",
-          "break"
+          "milk",
+          "cream",
+          "yoghurt"
         ],
         "distractorsSv": [
-          "lärare",
-          "bänk",
-          "rast"
+          "mjölk",
+          "grädde",
+          "yoghurt"
         ]
       },
       {
-        "en": "pencil",
-        "sv": "penna",
+        "en": "egg",
+        "sv": "ägg",
         "distractorsEn": [
-          "ruler",
-          "eraser",
-          "book"
+          "fish",
+          "onion",
+          "apple"
         ],
         "distractorsSv": [
-          "linjal",
-          "suddgummi",
-          "bok"
+          "fisk",
+          "lök",
+          "äpple"
         ]
       },
       {
-        "en": "book",
-        "sv": "bok",
+        "en": "potato",
+        "sv": "potatis",
         "distractorsEn": [
-          "pencil",
-          "homework",
-          "desk"
+          "carrot",
+          "onion",
+          "tomato"
         ],
         "distractorsSv": [
-          "penna",
-          "läxa",
-          "bänk"
+          "morot",
+          "lök",
+          "tomat"
         ]
       },
       {
-        "en": "ruler",
-        "sv": "linjal",
+        "en": "to cook",
+        "sv": "att laga mat",
         "distractorsEn": [
-          "pencil",
-          "eraser",
-          "desk"
+          "to bake",
+          "to eat",
+          "to wash up"
         ],
         "distractorsSv": [
-          "penna",
-          "suddgummi",
-          "bänk"
+          "att baka",
+          "att äta",
+          "att diska"
         ]
       },
       {
-        "en": "eraser",
-        "sv": "suddgummi",
+        "en": "breakfast",
+        "sv": "frukost",
         "distractorsEn": [
-          "ruler",
-          "pencil",
-          "book"
+          "lunch",
+          "dinner",
+          "dessert"
         ],
         "distractorsSv": [
-          "linjal",
-          "penna",
-          "bok"
+          "lunch",
+          "middag",
+          "efterrätt"
         ]
       },
       {
-        "en": "desk",
-        "sv": "skrivbord",
+        "en": "knife",
+        "sv": "kniv",
         "distractorsEn": [
-          "classroom",
-          "chair",
-          "book"
+          "fork",
+          "spoon",
+          "plate"
         ],
         "distractorsSv": [
-          "klassrum",
-          "stol",
-          "bok"
+          "gaffel",
+          "sked",
+          "tallrik"
         ]
       },
       {
-        "en": "break",
-        "sv": "rast",
+        "en": "hungry",
+        "sv": "hungrig",
         "distractorsEn": [
-          "homework",
-          "classroom",
-          "friend"
+          "thirsty",
+          "full",
+          "sick"
         ],
         "distractorsSv": [
-          "läxa",
-          "klassrum",
-          "vän"
+          "törstig",
+          "mätt",
+          "sjuk"
         ]
       },
       {
-        "en": "homework",
-        "sv": "läxa",
+        "en": "sweet",
+        "sv": "söt",
         "distractorsEn": [
-          "break",
-          "book",
-          "teacher"
+          "sour",
+          "salty",
+          "bitter"
         ],
         "distractorsSv": [
-          "rast",
-          "bok",
-          "lärare"
+          "sur",
+          "salt",
+          "besk"
         ]
       },
       {
-        "en": "friend",
-        "sv": "vän",
+        "en": "recipe",
+        "sv": "recept",
         "distractorsEn": [
-          "teacher",
-          "cousin",
-          "classroom"
+          "menu",
+          "bill",
+          "kitchen"
         ],
         "distractorsSv": [
-          "lärare",
-          "kusin",
-          "klassrum"
+          "meny",
+          "nota",
+          "kök"
         ]
       }
     ]
   },
   {
-    "id": "djur",
-    "name": "Djur",
+    "id": "resor",
+    "name": "Resor",
     "words": [
       {
-        "en": "dog",
-        "sv": "hund",
+        "en": "ticket",
+        "sv": "biljett",
         "distractorsEn": [
-          "cat",
-          "cow",
-          "mouse"
+          "passport",
+          "seat",
+          "receipt"
         ],
         "distractorsSv": [
-          "katt",
-          "ko",
-          "mus"
+          "pass",
+          "plats",
+          "kvitto"
         ]
       },
       {
-        "en": "cat",
-        "sv": "katt",
+        "en": "train",
+        "sv": "tåg",
         "distractorsEn": [
-          "dog",
-          "rabbit",
-          "mouse"
+          "bus",
+          "plane",
+          "boat"
         ],
         "distractorsSv": [
-          "hund",
-          "kanin",
-          "mus"
+          "buss",
+          "flygplan",
+          "båt"
         ]
       },
       {
-        "en": "horse",
-        "sv": "häst",
+        "en": "suitcase",
+        "sv": "resväska",
         "distractorsEn": [
-          "cow",
-          "sheep",
-          "dog"
+          "backpack",
+          "wallet",
+          "umbrella"
         ],
         "distractorsSv": [
-          "ko",
-          "får",
-          "hund"
+          "ryggsäck",
+          "plånbok",
+          "paraply"
         ]
       },
       {
-        "en": "rabbit",
-        "sv": "kanin",
+        "en": "to arrive",
+        "sv": "att komma fram",
         "distractorsEn": [
-          "mouse",
-          "cat",
-          "sheep"
+          "to leave",
+          "to stay",
+          "to travel"
         ],
         "distractorsSv": [
-          "mus",
-          "katt",
-          "får"
+          "att åka",
+          "att stanna",
+          "att resa"
+        ]
+      },
+      {
+        "en": "airport",
+        "sv": "flygplats",
+        "distractorsEn": [
+          "station",
+          "harbour",
+          "hotel"
+        ],
+        "distractorsSv": [
+          "station",
+          "hamn",
+          "hotell"
+        ]
+      },
+      {
+        "en": "map",
+        "sv": "karta",
+        "distractorsEn": [
+          "compass",
+          "sign",
+          "guidebook"
+        ],
+        "distractorsSv": [
+          "kompass",
+          "skylt",
+          "guidebok"
+        ]
+      },
+      {
+        "en": "abroad",
+        "sv": "utomlands",
+        "distractorsEn": [
+          "at home",
+          "nearby",
+          "downtown"
+        ],
+        "distractorsSv": [
+          "hemma",
+          "i närheten",
+          "i centrum"
+        ]
+      },
+      {
+        "en": "left",
+        "sv": "vänster",
+        "distractorsEn": [
+          "right",
+          "straight ahead",
+          "back"
+        ],
+        "distractorsSv": [
+          "höger",
+          "rakt fram",
+          "bakåt"
+        ]
+      },
+      {
+        "en": "beach",
+        "sv": "strand",
+        "distractorsEn": [
+          "forest",
+          "mountain",
+          "island"
+        ],
+        "distractorsSv": [
+          "skog",
+          "berg",
+          "ö"
+        ]
+      },
+      {
+        "en": "to book",
+        "sv": "att boka",
+        "distractorsEn": [
+          "to cancel",
+          "to pack",
+          "to pay"
+        ],
+        "distractorsSv": [
+          "att avboka",
+          "att packa",
+          "att betala"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "natur-och-vader",
+    "name": "Natur och väder",
+    "words": [
+      {
+        "en": "weather",
+        "sv": "väder",
+        "distractorsEn": [
+          "season",
+          "sky",
+          "wind"
+        ],
+        "distractorsSv": [
+          "årstid",
+          "himmel",
+          "vind"
+        ]
+      },
+      {
+        "en": "rain",
+        "sv": "regn",
+        "distractorsEn": [
+          "snow",
+          "sun",
+          "fog"
+        ],
+        "distractorsSv": [
+          "snö",
+          "sol",
+          "dimma"
+        ]
+      },
+      {
+        "en": "tree",
+        "sv": "träd",
+        "distractorsEn": [
+          "flower",
+          "bush",
+          "grass"
+        ],
+        "distractorsSv": [
+          "blomma",
+          "buske",
+          "gräs"
         ]
       },
       {
@@ -356,479 +488,55 @@
         "sv": "fågel",
         "distractorsEn": [
           "fish",
-          "spider",
-          "mouse"
+          "bee",
+          "butterfly"
         ],
         "distractorsSv": [
           "fisk",
-          "spindel",
-          "mus"
+          "bi",
+          "fjäril"
         ]
       },
       {
-        "en": "fish",
-        "sv": "fisk",
+        "en": "lake",
+        "sv": "sjö",
         "distractorsEn": [
-          "bird",
-          "sheep",
-          "cow"
+          "sea",
+          "river",
+          "pond"
         ],
         "distractorsSv": [
-          "fågel",
-          "får",
-          "ko"
-        ]
-      },
-      {
-        "en": "cow",
-        "sv": "ko",
-        "distractorsEn": [
-          "horse",
-          "sheep",
-          "dog"
-        ],
-        "distractorsSv": [
-          "häst",
-          "får",
-          "hund"
-        ]
-      },
-      {
-        "en": "sheep",
-        "sv": "får",
-        "distractorsEn": [
-          "cow",
-          "horse",
-          "rabbit"
-        ],
-        "distractorsSv": [
-          "ko",
-          "häst",
-          "kanin"
-        ]
-      },
-      {
-        "en": "spider",
-        "sv": "spindel",
-        "distractorsEn": [
-          "bird",
-          "mouse",
-          "fish"
-        ],
-        "distractorsSv": [
-          "fågel",
-          "mus",
-          "fisk"
-        ]
-      },
-      {
-        "en": "mouse",
-        "sv": "mus",
-        "distractorsEn": [
-          "rabbit",
-          "cat",
-          "spider"
-        ],
-        "distractorsSv": [
-          "kanin",
-          "katt",
-          "spindel"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "mat",
-    "name": "Mat",
-    "words": [
-      {
-        "en": "apple",
-        "sv": "äpple",
-        "distractorsEn": [
-          "banana",
-          "bread",
-          "potato"
-        ],
-        "distractorsSv": [
-          "banan",
-          "bröd",
-          "potatis"
-        ]
-      },
-      {
-        "en": "bread",
-        "sv": "bröd",
-        "distractorsEn": [
-          "cheese",
-          "rice",
-          "apple"
-        ],
-        "distractorsSv": [
-          "ost",
-          "ris",
-          "äpple"
-        ]
-      },
-      {
-        "en": "milk",
-        "sv": "mjölk",
-        "distractorsEn": [
-          "water",
-          "egg",
-          "cheese"
-        ],
-        "distractorsSv": [
-          "vatten",
-          "ägg",
-          "ost"
-        ]
-      },
-      {
-        "en": "cheese",
-        "sv": "ost",
-        "distractorsEn": [
-          "bread",
-          "milk",
-          "egg"
-        ],
-        "distractorsSv": [
-          "bröd",
-          "mjölk",
-          "ägg"
-        ]
-      },
-      {
-        "en": "egg",
-        "sv": "ägg",
-        "distractorsEn": [
-          "milk",
-          "cheese",
-          "chicken"
-        ],
-        "distractorsSv": [
-          "mjölk",
-          "ost",
-          "kyckling"
-        ]
-      },
-      {
-        "en": "water",
-        "sv": "vatten",
-        "distractorsEn": [
-          "milk",
-          "rice",
-          "bread"
-        ],
-        "distractorsSv": [
-          "mjölk",
-          "ris",
-          "bröd"
-        ]
-      },
-      {
-        "en": "banana",
-        "sv": "banan",
-        "distractorsEn": [
-          "apple",
-          "potato",
-          "rice"
-        ],
-        "distractorsSv": [
-          "äpple",
-          "potatis",
-          "ris"
-        ]
-      },
-      {
-        "en": "potato",
-        "sv": "potatis",
-        "distractorsEn": [
-          "rice",
-          "banana",
-          "bread"
-        ],
-        "distractorsSv": [
-          "ris",
-          "banan",
-          "bröd"
-        ]
-      },
-      {
-        "en": "rice",
-        "sv": "ris",
-        "distractorsEn": [
-          "potato",
-          "water",
-          "bread"
-        ],
-        "distractorsSv": [
-          "potatis",
-          "vatten",
-          "bröd"
-        ]
-      },
-      {
-        "en": "chicken",
-        "sv": "kyckling",
-        "distractorsEn": [
-          "egg",
-          "cheese",
-          "milk"
-        ],
-        "distractorsSv": [
-          "ägg",
-          "ost",
-          "mjölk"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "kroppen",
-    "name": "Kroppen",
-    "words": [
-      {
-        "en": "head",
-        "sv": "huvud",
-        "distractorsEn": [
-          "hand",
-          "hair",
-          "ear"
-        ],
-        "distractorsSv": [
-          "hand",
-          "hår",
-          "öra"
-        ]
-      },
-      {
-        "en": "arm",
-        "sv": "arm",
-        "distractorsEn": [
-          "leg",
-          "hand",
-          "foot"
-        ],
-        "distractorsSv": [
-          "ben",
-          "hand",
-          "fot"
-        ]
-      },
-      {
-        "en": "leg",
-        "sv": "ben",
-        "distractorsEn": [
-          "arm",
-          "foot",
-          "hand"
-        ],
-        "distractorsSv": [
-          "arm",
-          "fot",
-          "hand"
-        ]
-      },
-      {
-        "en": "hand",
-        "sv": "hand",
-        "distractorsEn": [
-          "arm",
-          "foot",
-          "leg"
-        ],
-        "distractorsSv": [
-          "arm",
-          "fot",
-          "ben"
-        ]
-      },
-      {
-        "en": "foot",
-        "sv": "fot",
-        "distractorsEn": [
-          "hand",
-          "leg",
-          "arm"
-        ],
-        "distractorsSv": [
-          "hand",
-          "ben",
-          "arm"
-        ]
-      },
-      {
-        "en": "eye",
-        "sv": "öga",
-        "distractorsEn": [
-          "ear",
-          "nose",
-          "mouth"
-        ],
-        "distractorsSv": [
-          "öra",
-          "näsa",
-          "mun"
-        ]
-      },
-      {
-        "en": "ear",
-        "sv": "öra",
-        "distractorsEn": [
-          "eye",
-          "nose",
-          "mouth"
-        ],
-        "distractorsSv": [
-          "öga",
-          "näsa",
-          "mun"
-        ]
-      },
-      {
-        "en": "nose",
-        "sv": "näsa",
-        "distractorsEn": [
-          "mouth",
-          "ear",
-          "eye"
-        ],
-        "distractorsSv": [
-          "mun",
-          "öra",
-          "öga"
-        ]
-      },
-      {
-        "en": "mouth",
-        "sv": "mun",
-        "distractorsEn": [
-          "nose",
-          "ear",
-          "eye"
-        ],
-        "distractorsSv": [
-          "näsa",
-          "öra",
-          "öga"
-        ]
-      },
-      {
-        "en": "hair",
-        "sv": "hår",
-        "distractorsEn": [
-          "head",
-          "ear",
-          "eye"
-        ],
-        "distractorsSv": [
-          "huvud",
-          "öra",
-          "öga"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "vader",
-    "name": "Väder",
-    "words": [
-      {
-        "en": "sunny",
-        "sv": "soligt",
-        "distractorsEn": [
-          "warm",
-          "cloudy",
-          "summer"
-        ],
-        "distractorsSv": [
-          "varmt",
-          "molnigt",
-          "sommar"
-        ]
-      },
-      {
-        "en": "rainy",
-        "sv": "regnigt",
-        "distractorsEn": [
-          "cloudy",
-          "windy",
-          "cold"
-        ],
-        "distractorsSv": [
-          "molnigt",
-          "blåsigt",
-          "kallt"
-        ]
-      },
-      {
-        "en": "cloudy",
-        "sv": "molnigt",
-        "distractorsEn": [
-          "rainy",
-          "windy",
-          "cold"
-        ],
-        "distractorsSv": [
-          "regnigt",
-          "blåsigt",
-          "kallt"
-        ]
-      },
-      {
-        "en": "windy",
-        "sv": "blåsigt",
-        "distractorsEn": [
-          "rainy",
-          "cloudy",
-          "snowy"
-        ],
-        "distractorsSv": [
-          "regnigt",
-          "molnigt",
-          "snöigt"
-        ]
-      },
-      {
-        "en": "snowy",
-        "sv": "snöigt",
-        "distractorsEn": [
-          "cold",
-          "winter",
-          "windy"
-        ],
-        "distractorsSv": [
-          "kallt",
-          "vinter",
-          "blåsigt"
-        ]
-      },
-      {
-        "en": "warm",
-        "sv": "varmt",
-        "distractorsEn": [
-          "sunny",
-          "summer",
-          "cold"
-        ],
-        "distractorsSv": [
-          "soligt",
-          "sommar",
-          "kallt"
+          "hav",
+          "flod",
+          "damm"
         ]
       },
       {
         "en": "cold",
-        "sv": "kallt",
+        "sv": "kall",
         "distractorsEn": [
-          "snowy",
-          "winter",
-          "warm"
+          "warm",
+          "wet",
+          "windy"
         ],
         "distractorsSv": [
-          "snöigt",
-          "vinter",
-          "varmt"
+          "varm",
+          "blöt",
+          "blåsig"
+        ]
+      },
+      {
+        "en": "forest",
+        "sv": "skog",
+        "distractorsEn": [
+          "field",
+          "meadow",
+          "hill"
+        ],
+        "distractorsSv": [
+          "åker",
+          "äng",
+          "kulle"
         ]
       },
       {
@@ -836,41 +544,625 @@
         "sv": "vår",
         "distractorsEn": [
           "summer",
-          "warm",
-          "sunny"
+          "autumn",
+          "winter"
         ],
         "distractorsSv": [
           "sommar",
-          "varmt",
-          "soligt"
+          "höst",
+          "vinter"
         ]
       },
       {
-        "en": "summer",
-        "sv": "sommar",
+        "en": "star",
+        "sv": "stjärna",
         "distractorsEn": [
-          "spring",
-          "warm",
-          "sunny"
+          "moon",
+          "sun",
+          "cloud"
         ],
         "distractorsSv": [
-          "vår",
-          "varmt",
-          "soligt"
+          "måne",
+          "sol",
+          "moln"
         ]
       },
       {
-        "en": "winter",
-        "sv": "vinter",
+        "en": "leaf",
+        "sv": "löv",
         "distractorsEn": [
-          "snowy",
-          "cold",
-          "autumn"
+          "root",
+          "branch",
+          "seed"
         ],
         "distractorsSv": [
-          "snöigt",
-          "kallt",
-          "höst"
+          "rot",
+          "gren",
+          "frö"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hem-och-familj",
+    "name": "Hem och familj",
+    "words": [
+      {
+        "en": "kitchen",
+        "sv": "kök",
+        "distractorsEn": [
+          "bedroom",
+          "bathroom",
+          "hall"
+        ],
+        "distractorsSv": [
+          "sovrum",
+          "badrum",
+          "hall"
+        ]
+      },
+      {
+        "en": "grandchild",
+        "sv": "barnbarn",
+        "distractorsEn": [
+          "cousin",
+          "nephew",
+          "neighbour"
+        ],
+        "distractorsSv": [
+          "kusin",
+          "brorson",
+          "granne"
+        ]
+      },
+      {
+        "en": "neighbour",
+        "sv": "granne",
+        "distractorsEn": [
+          "friend",
+          "guest",
+          "relative"
+        ],
+        "distractorsSv": [
+          "vän",
+          "gäst",
+          "släkting"
+        ]
+      },
+      {
+        "en": "to clean",
+        "sv": "att städa",
+        "distractorsEn": [
+          "to cook",
+          "to paint",
+          "to sleep"
+        ],
+        "distractorsSv": [
+          "att laga mat",
+          "att måla",
+          "att sova"
+        ]
+      },
+      {
+        "en": "window",
+        "sv": "fönster",
+        "distractorsEn": [
+          "door",
+          "wall",
+          "roof"
+        ],
+        "distractorsSv": [
+          "dörr",
+          "vägg",
+          "tak"
+        ]
+      },
+      {
+        "en": "garden",
+        "sv": "trädgård",
+        "distractorsEn": [
+          "basement",
+          "balcony",
+          "yard"
+        ],
+        "distractorsSv": [
+          "källare",
+          "balkong",
+          "gård"
+        ]
+      },
+      {
+        "en": "daughter",
+        "sv": "dotter",
+        "distractorsEn": [
+          "wife",
+          "sister",
+          "mother"
+        ],
+        "distractorsSv": [
+          "fru",
+          "syster",
+          "mamma"
+        ]
+      },
+      {
+        "en": "wedding",
+        "sv": "bröllop",
+        "distractorsEn": [
+          "birthday",
+          "funeral",
+          "party"
+        ],
+        "distractorsSv": [
+          "födelsedag",
+          "begravning",
+          "fest"
+        ]
+      },
+      {
+        "en": "chair",
+        "sv": "stol",
+        "distractorsEn": [
+          "table",
+          "sofa",
+          "bed"
+        ],
+        "distractorsSv": [
+          "bord",
+          "soffa",
+          "säng"
+        ]
+      },
+      {
+        "en": "to visit",
+        "sv": "att hälsa på",
+        "distractorsEn": [
+          "to invite",
+          "to call",
+          "to leave"
+        ],
+        "distractorsSv": [
+          "att bjuda in",
+          "att ringa",
+          "att gå"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fritid",
+    "name": "Fritid",
+    "words": [
+      {
+        "en": "to read",
+        "sv": "att läsa",
+        "distractorsEn": [
+          "to write",
+          "to listen",
+          "to draw"
+        ],
+        "distractorsSv": [
+          "att skriva",
+          "att lyssna",
+          "att rita"
+        ]
+      },
+      {
+        "en": "song",
+        "sv": "sång",
+        "distractorsEn": [
+          "dance",
+          "poem",
+          "picture"
+        ],
+        "distractorsSv": [
+          "dans",
+          "dikt",
+          "bild"
+        ]
+      },
+      {
+        "en": "game",
+        "sv": "spel",
+        "distractorsEn": [
+          "toy",
+          "puzzle",
+          "ball"
+        ],
+        "distractorsSv": [
+          "leksak",
+          "pussel",
+          "boll"
+        ]
+      },
+      {
+        "en": "to swim",
+        "sv": "att simma",
+        "distractorsEn": [
+          "to run",
+          "to ski",
+          "to dive"
+        ],
+        "distractorsSv": [
+          "att springa",
+          "att åka skidor",
+          "att dyka"
+        ]
+      },
+      {
+        "en": "library",
+        "sv": "bibliotek",
+        "distractorsEn": [
+          "bookshop",
+          "museum",
+          "cinema"
+        ],
+        "distractorsSv": [
+          "bokhandel",
+          "museum",
+          "bio"
+        ]
+      },
+      {
+        "en": "holiday",
+        "sv": "semester",
+        "distractorsEn": [
+          "weekend",
+          "birthday",
+          "hobby"
+        ],
+        "distractorsSv": [
+          "helg",
+          "födelsedag",
+          "hobby"
+        ]
+      },
+      {
+        "en": "to paint",
+        "sv": "att måla",
+        "distractorsEn": [
+          "to draw",
+          "to build",
+          "to sew"
+        ],
+        "distractorsSv": [
+          "att rita",
+          "att bygga",
+          "att sy"
+        ]
+      },
+      {
+        "en": "team",
+        "sv": "lag",
+        "distractorsEn": [
+          "club",
+          "match",
+          "coach"
+        ],
+        "distractorsSv": [
+          "klubb",
+          "match",
+          "tränare"
+        ]
+      },
+      {
+        "en": "fishing",
+        "sv": "fiske",
+        "distractorsEn": [
+          "hunting",
+          "sailing",
+          "hiking"
+        ],
+        "distractorsSv": [
+          "jakt",
+          "segling",
+          "vandring"
+        ]
+      },
+      {
+        "en": "chess",
+        "sv": "schack",
+        "distractorsEn": [
+          "cards",
+          "dice",
+          "puzzle"
+        ],
+        "distractorsSv": [
+          "kort",
+          "tärningar",
+          "pussel"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "halsa-och-kropp",
+    "name": "Hälsa och kropp",
+    "words": [
+      {
+        "en": "head",
+        "sv": "huvud",
+        "distractorsEn": [
+          "hand",
+          "neck",
+          "back"
+        ],
+        "distractorsSv": [
+          "hand",
+          "nacke",
+          "rygg"
+        ]
+      },
+      {
+        "en": "tooth",
+        "sv": "tand",
+        "distractorsEn": [
+          "tongue",
+          "lip",
+          "nail"
+        ],
+        "distractorsSv": [
+          "tunga",
+          "läpp",
+          "nagel"
+        ]
+      },
+      {
+        "en": "doctor",
+        "sv": "läkare",
+        "distractorsEn": [
+          "nurse",
+          "dentist",
+          "teacher"
+        ],
+        "distractorsSv": [
+          "sjuksköterska",
+          "tandläkare",
+          "lärare"
+        ]
+      },
+      {
+        "en": "to sleep",
+        "sv": "att sova",
+        "distractorsEn": [
+          "to rest",
+          "to wake up",
+          "to dream"
+        ],
+        "distractorsSv": [
+          "att vila",
+          "att vakna",
+          "att drömma"
+        ]
+      },
+      {
+        "en": "healthy",
+        "sv": "frisk",
+        "distractorsEn": [
+          "sick",
+          "tired",
+          "strong"
+        ],
+        "distractorsSv": [
+          "sjuk",
+          "trött",
+          "stark"
+        ]
+      },
+      {
+        "en": "knee",
+        "sv": "knä",
+        "distractorsEn": [
+          "elbow",
+          "ankle",
+          "shoulder"
+        ],
+        "distractorsSv": [
+          "armbåge",
+          "fotled",
+          "axel"
+        ]
+      },
+      {
+        "en": "medicine",
+        "sv": "medicin",
+        "distractorsEn": [
+          "pill",
+          "cream",
+          "plaster"
+        ],
+        "distractorsSv": [
+          "tablett",
+          "kräm",
+          "plåster"
+        ]
+      },
+      {
+        "en": "headache",
+        "sv": "huvudvärk",
+        "distractorsEn": [
+          "toothache",
+          "backache",
+          "stomach ache"
+        ],
+        "distractorsSv": [
+          "tandvärk",
+          "ryggvärk",
+          "magont"
+        ]
+      },
+      {
+        "en": "to walk",
+        "sv": "att gå",
+        "distractorsEn": [
+          "to run",
+          "to jump",
+          "to stand"
+        ],
+        "distractorsSv": [
+          "att springa",
+          "att hoppa",
+          "att stå"
+        ]
+      },
+      {
+        "en": "heart",
+        "sv": "hjärta",
+        "distractorsEn": [
+          "lung",
+          "stomach",
+          "brain"
+        ],
+        "distractorsSv": [
+          "lunga",
+          "mage",
+          "hjärna"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "kanslor",
+    "name": "Känslor",
+    "words": [
+      {
+        "en": "happy",
+        "sv": "glad",
+        "distractorsEn": [
+          "sad",
+          "angry",
+          "worried"
+        ],
+        "distractorsSv": [
+          "ledsen",
+          "arg",
+          "orolig"
+        ]
+      },
+      {
+        "en": "tired",
+        "sv": "trött",
+        "distractorsEn": [
+          "bored",
+          "hungry",
+          "lazy"
+        ],
+        "distractorsSv": [
+          "uttråkad",
+          "hungrig",
+          "lat"
+        ]
+      },
+      {
+        "en": "friend",
+        "sv": "vän",
+        "distractorsEn": [
+          "enemy",
+          "neighbour",
+          "stranger"
+        ],
+        "distractorsSv": [
+          "fiende",
+          "granne",
+          "främling"
+        ]
+      },
+      {
+        "en": "kind",
+        "sv": "snäll",
+        "distractorsEn": [
+          "rude",
+          "strict",
+          "shy"
+        ],
+        "distractorsSv": [
+          "oförskämd",
+          "sträng",
+          "blyg"
+        ]
+      },
+      {
+        "en": "afraid",
+        "sv": "rädd",
+        "distractorsEn": [
+          "brave",
+          "calm",
+          "sleepy"
+        ],
+        "distractorsSv": [
+          "modig",
+          "lugn",
+          "sömnig"
+        ]
+      },
+      {
+        "en": "to laugh",
+        "sv": "att skratta",
+        "distractorsEn": [
+          "to cry",
+          "to smile",
+          "to shout"
+        ],
+        "distractorsSv": [
+          "att gråta",
+          "att le",
+          "att skrika"
+        ]
+      },
+      {
+        "en": "surprised",
+        "sv": "förvånad",
+        "distractorsEn": [
+          "worried",
+          "pleased",
+          "bored"
+        ],
+        "distractorsSv": [
+          "orolig",
+          "nöjd",
+          "uttråkad"
+        ]
+      },
+      {
+        "en": "to help",
+        "sv": "att hjälpa",
+        "distractorsEn": [
+          "to ask",
+          "to thank",
+          "to need"
+        ],
+        "distractorsSv": [
+          "att fråga",
+          "att tacka",
+          "att behöva"
+        ]
+      },
+      {
+        "en": "funny",
+        "sv": "rolig",
+        "distractorsEn": [
+          "boring",
+          "strange",
+          "serious"
+        ],
+        "distractorsSv": [
+          "tråkig",
+          "konstig",
+          "allvarlig"
+        ]
+      },
+      {
+        "en": "proud",
+        "sv": "stolt",
+        "distractorsEn": [
+          "ashamed",
+          "jealous",
+          "grateful"
+        ],
+        "distractorsSv": [
+          "skamsen",
+          "avundsjuk",
+          "tacksam"
         ]
       }
     ]

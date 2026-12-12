@@ -1,5 +1,5 @@
 /**
- * Startrundan på skärmen: tio teman att välja bland, sedan tio svep.
+ * Startrundan på skärmen: tolv teman att välja bland, sedan åtta svep.
  *
  * Vyn äger ingenting utom kortet som ligger framme och vilka teman som är
  * intryckta. Vilka kort som kommer och vad ett svar betyder avgör `IntroRun`;
@@ -69,11 +69,50 @@ export class IntroViewComponent implements OnInit {
   /** Hållet slutkortet sveptes åt. Verkställs när kortet lämnat bordet. */
   private swiped: Response | null = null;
 
+  /**
+   * Välkomstkortet, före allt annat: vad appen är och hur man svarar. Ett
+   * kort att svepa och inte en sida att läsa, så att första gesten man gör
+   * är den man ska göra resten av tiden.
+   */
+  welcome = true;
+  readonly welcomeCard: ChoiceCard = {
+    kind: 'choice',
+    label: 'Välkommen till Svengelska',
+    affirm: 'Kom igång',
+    deny: null,
+    unsure: 'Hoppa över',
+  };
+  private welcomeSwiped: Response | null = null;
+
+  onWelcomeSwipe(answer: SwipeAnswer): void {
+    this.welcomeSwiped = answer.response;
+  }
+
+  onWelcomeLanded(): void {
+    const swiped = this.welcomeSwiped;
+    this.welcomeSwiped = null;
+    if (swiped === 'affirm') {
+      this.begin();
+    } else if (swiped === 'unsure') {
+      this.tracker.log('intro.welcome', { as: 'skip' });
+      this.skipped.emit();
+    }
+  }
+
+  /** Förbi välkomstkortet, till temana. */
+  begin(): void {
+    this.tracker.log('intro.welcome', { as: 'start' });
+    this.welcome = false;
+  }
+
   ngOnInit(): void {
     this.advance();
   }
 
   get title(): string {
+    if (this.welcome) {
+      return 'Välkommen';
+    }
     if (this.current === null) {
       return 'Klart';
     }
@@ -83,6 +122,11 @@ export class IntroViewComponent implements OnInit {
   /** Temana att välja bland. Tomt när de är valda. */
   get options(): readonly Category[] {
     return this.current?.kind === 'pick' ? this.current.options : [];
+  }
+
+  /** Om startens test pågår. Då går det att hoppa över det. */
+  get testing(): boolean {
+    return !this.welcome && this.current?.kind === 'probe';
   }
 
   /** Mätarens fyllnad i procent. */

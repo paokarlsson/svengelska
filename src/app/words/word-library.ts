@@ -115,8 +115,8 @@ export class WordLibrary {
   /**
    * Nivån en lista är skriven för, eller `null` om den är okänd.
    *
-   * Listorna som följer med bygget är veckoläxor för lågstadiet — `dog`,
-   * `teacher`, `rain` — och räknas som trappans steg 1. En egen lista skriven
+   * Listorna som följer med bygget är breda vardagsord för nybörjare i alla åldrar — `key`,
+   * `ticket`, `rain` — och räknas som trappans steg 1. En egen lista skriven
    * innan appen började anteckna nivån har ingen.
    */
   aimOf(block: WordBlock): number | null {

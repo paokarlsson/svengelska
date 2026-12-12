@@ -3,7 +3,7 @@
  *
  * Två delar, och inga frågor om vem man är:
  *
- * 1. **Kategorierna.** Tio teman att trycka i (`CATEGORIES`). Det är vad listorna
+ * 1. **Kategorierna.** Tolv teman att trycka i (`CATEGORIES`). Det är vad listorna
  *    skrivs om, och det enda appen frågar. Resten lär den sig av vilka listor
  *    som väljs och vilka ord som sitter.
  * 2. **Nivåtestet.** Åtta svep, bara riktiga ord, i ett rutnät
@@ -34,21 +34,29 @@ export interface Category {
 }
 
 /**
- * Temana. Tio, breda nog att passa både en tioåring och en vuxen.
+ * Temana. Tolv, breda nog att passa en tioåring, en fyrtioåring och en
+ * pensionär lika bra: varje tema ska ha något för alla tre. «Spel» är både
+ * tv-spel, brädspel och korsord; «Hem och trädgård» och «Familj och vänner»
+ * fanns inte förut, och «Jobb och vardag» var inget för den som går i skolan
+ * eller har gått i pension.
+ *
+ * `interest` är vad Claude får läsa, och därför skrivet brett med exempel.
  *
  * ANTAGANDE: urvalet är satt på känsla.
  */
 export const CATEGORIES: readonly Category[] = [
-  { id: 'animals', label: 'Djur och natur', interest: 'djur och natur' },
-  { id: 'food', label: 'Mat och dryck', interest: 'mat och matlagning' },
-  { id: 'travel', label: 'Resor', interest: 'resor' },
-  { id: 'sport', label: 'Sport och träning', interest: 'sport och träning' },
-  { id: 'music', label: 'Musik', interest: 'musik' },
-  { id: 'film', label: 'Film och serier', interest: 'film och tv-serier' },
-  { id: 'games', label: 'Spel', interest: 'tv- och datorspel' },
-  { id: 'tech', label: 'Teknik och vetenskap', interest: 'teknik och vetenskap' },
-  { id: 'body', label: 'Kropp och hälsa', interest: 'kropp och hälsa' },
-  { id: 'everyday', label: 'Jobb och vardag', interest: 'jobb, skola och vardag' },
+  { id: 'animals', label: 'Djur och natur', interest: 'djur, natur och friluftsliv' },
+  { id: 'food', label: 'Mat och dryck', interest: 'mat, matlagning, bakning och att äta ute' },
+  { id: 'travel', label: 'Resor', interest: 'resor och semester' },
+  { id: 'sport', label: 'Sport och motion', interest: 'sport, motion och att röra på sig' },
+  { id: 'music', label: 'Musik', interest: 'musik och sång' },
+  { id: 'film', label: 'Film, tv och böcker', interest: 'film, tv-serier och böcker' },
+  { id: 'games', label: 'Spel', interest: 'spel av alla slag: tv-spel, brädspel, kortspel och korsord' },
+  { id: 'home', label: 'Hem och trädgård', interest: 'hemmet, trädgården och att laga och bygga saker' },
+  { id: 'people', label: 'Familj och vänner', interest: 'familj, vänner och att umgås' },
+  { id: 'tech', label: 'Teknik och vetenskap', interest: 'teknik, mobiler, datorer och vetenskap' },
+  { id: 'body', label: 'Hälsa och kropp', interest: 'hälsa, kroppen och att må bra' },
+  { id: 'everyday', label: 'Skola och jobb', interest: 'skola, jobb och vardag' },
 ];
 
 /**

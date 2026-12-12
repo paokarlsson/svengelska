@@ -113,8 +113,8 @@ describe('Placement', () => {
       expect(a).toBe(b);
     });
 
-    it('är litet: 75 noder och inte 511 som ett träd', () => {
-      expect(latticeNodes()).toBe(75);
+    it('är litet: 81 noder och inte 511 som ett träd', () => {
+      expect(latticeNodes()).toBe(81);
     });
 
     it('har stora hopp först och små sist', () => {
